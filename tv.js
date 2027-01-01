@@ -47,6 +47,15 @@
   function doanDo(k){var a=String(nho('k_vt')||'').split('|');if(a[0]!==k)return 0;var t=bu(+a[1],+a[2]||0,+a[3]||0);return t>5?Math.floor(t):0;}
   function ghi(){if(!san||!can||can.k!==dang||!player.getCurrentTime||!dung())return;var t=player.getCurrentTime();if(t>3)nho('k_vt',[can.k,t,Date.now(),player.getDuration?player.getDuration():0].join('|'));}
   setInterval(function(){if(!document.hidden)ghi();},1000);
+  /* dien thoai may chinh lam man hinh: tu nghe va cham moi bai, khoi bam */
+  var nutCham=document.createElement('button'),chuCham=$('chamtt'),baiCham=null,tat;
+  Diem.nut(nutCham,chuCham);
+  new MutationObserver(function(){chuCham.hidden=!chuCham.textContent;clearTimeout(tat);tat=setTimeout(function(){chuCham.hidden=true;},6000);}).observe(chuCham,{childList:true});
+  function tuCham(x){
+    if(!batDau||!('ontouchstart' in window)||nho('k_chinh')!=='1')return;
+    Diem.bai(x);
+    if(!x){baiCham=null;return;}
+    if(x.k!==baiCham){baiCham=x.k;nutCham.onclick();}}
   function xong(k){Phong.bo(k).then(function(){lay();},function(){});}
   function taoPlayer(){
     if(player||!(window.YT&&YT.Player))return;
@@ -78,7 +87,7 @@
   function ve(l){
     hang=l;$('bao').textContent='';
     var x=l[0];
-    if(batDau){if(x&&x.k!==dang){dang=x.k;phat(x);}else if(!x&&dang){dang=null;cho();}}
+    if(batDau){if(x&&x.k!==dang){dang=x.k;phat(x);}else if(!x&&dang){dang=null;cho();}tuCham(x);}
     if(!batDau&&$('di'))$('di').textContent=x&&doanDo(x.k)?'▶ Hát tiếp':'▶ Bắt đầu';
     var k=x?x.k:'';if(k!==khoa){truoc=ten;doiLuc=Date.now();khoa=k;}ten=x?x.ai||'Khách':'';
     $('hat').hidden=!(batDau&&x);
