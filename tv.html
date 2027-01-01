@@ -7,8 +7,8 @@
 .lai{position:fixed;left:50%;top:2vw;transform:translateX(-50%);z-index:9;background:#ff8a1f;color:#fff;font-size:18px;padding:12px 24px;box-shadow:0 4px 16px #0006}
 .ke{position:fixed;top:5vw;right:1vw;z-index:6;width:28vw;background:rgba(0,0,0,.45);color:#fff;font-size:1.25vw;padding:.5vw .9vw;border-radius:1vw;pointer-events:none}
 .nut-chon{position:fixed;right:12px;bottom:12px;z-index:9;background:#ff8a1f;color:#fff;font-size:17px;padding:12px 20px;box-shadow:0 4px 16px #0006}
-/* dang hat: nut thu thanh dau cong nho goc tren trai, khong che loi bai hat */
-body:not(.chon) .man.lon~.nut-chon{right:auto;bottom:auto;left:12px;top:12px;width:46px;height:46px;padding:0;border-radius:50%;font-size:0;opacity:.75}
+/* dang hat: nut thu thanh dau cong nho goc duoi phai, khong che loi bai hat */
+body:not(.chon) .man.lon~.nut-chon{right:10px;bottom:10px;left:auto;top:auto;width:46px;height:46px;padding:0;border-radius:50%;font-size:0;opacity:.75}
 body:not(.chon) .man.lon~.nut-chon::before{content:'+';font-size:30px;font-weight:700;line-height:1}
 .bang{position:fixed;top:0;right:0;width:48vw;height:100vh;border:0;z-index:8;background:#fff}
 body.chon .man{position:fixed;left:0;top:0;width:52vw;height:100vh;border-radius:0;z-index:5}
@@ -21,4 +21,4 @@ body.chon .nut-chon{right:auto;left:12px;bottom:auto;top:12px}
 <div class="diem" id="diem" hidden><small id="dten"></small><b id="dso"></b></div>
 <div class="hat" id="hat" hidden><small>🎤 Đang hát</small><b id="ten"></b><span id="bai"></span></div>
 <div class="hop" style="flex:1;overflow:hidden"><h1>Hàng chờ</h1><p class="nho" id="bao"></p><ul id="ds"></ul><p><button class="phu2" id="qua">⏭ Qua bài</button></p></div></div></div>
-<script src="config.js"></script><script src="qr.js"></script><script src="chung.js"></script><script src="diem.js?v=8"></script><script src="tv.js?v=22"></script></body></html>
+<script src="config.js"></script><script src="qr.js"></script><script src="chung.js"></script><script src="diem.js?v=9"></script><script src="tv.js?v=22"></script></body></html>

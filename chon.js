@@ -53,6 +53,8 @@
   /* tim bang giong noi: noi toi dau chu hien toi do. Lan dau khong ra chu thi tu thu lai mot lan qua cua so kia */
   var nghe=null;
   function nhaMic(b){Diem.tam(b);try{if(window.parent!==window&&window.parent.Diem)window.parent.Diem.tam(b);}catch(e){}}
+  /* dang go o tim: nha mic cham diem de micro ban phim nghe duoc */
+  $('tim').addEventListener('focus',function(){nhaMic(true);});$('tim').addEventListener('blur',function(){if(!nghe)nhaMic(false);});
   function doNut(b){$('noi').style.background=b?'#e53935':'';$('noi').style.color=b?'#fff':'';}
   function bo(w){try{return w.SpeechRecognition||w.webkitSpeechRecognition;}catch(e){return null;}}
   var CUA=[bo(window)];if(window.parent!==window&&bo(window.parent))CUA.push(bo(window.parent));else CUA.push(CUA[0]);
@@ -67,7 +69,10 @@
       nghe=null;doNut(false);nhaMic(false);
       if(chu2){$('tim').value=chu2.replace(/[.?!]+$/,'');bao('');$('f').requestSubmit();return;}
       if(tuDung&&vet.indexOf('tiếng')<0){bao('Đã dừng nghe.');return;}
-      bao((LOI[loi]||'Máy không trả chữ về.')+' (Bản 20: '+vet.join(' ')+')');}
+      if(tuDung){bao('Chưa ra chữ.');return;}
+      /* may nay nghe duoc tieng ma khong ra chu: nho lai, lan sau bam la mo ban phim luon */
+      if(!LOI[loi]){nho('k_noihong',String(Date.now()));bao('Máy này không tự chép giọng được. Bấm micro lần nữa để mở bàn phím, rồi bấm micro trên bàn phím.');return;}
+      bao(LOI[loi]);}
     nghe={dung:function(){tuDung=true;dung();}};
     r.lang='vi-VN';r.interimResults=true;r.maxAlternatives=1;
     r.onaudiostart=function(){ghi('mic');bao('Đọc tên bài hát…');};
@@ -81,6 +86,7 @@
     try{r.start();}catch(e){loi=e.name;ghi('lỗi-'+e.name);xong();}}
   if(CUA[0]){$('noi').hidden=false;$('noi').onclick=function(){
     if(nghe){nghe.dung();return;}
+    if(Date.now()-(+nho('k_noihong')||0)<30*864e5){$('tim').value='';$('tim').focus();bao('Bấm micro trên bàn phím, đọc tên bài rồi bấm Tìm.');return;}
     nghe={dung:function(){nghe=null;doNut(false);nhaMic(false);bao('Đã dừng nghe.');}};
     $('tim').value='';$('tim').blur();doNut(true);nhaMic(true);bao('Đang mở micro…');
     /* cho mic cham diem nha ra */

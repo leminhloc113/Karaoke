@@ -50,12 +50,14 @@ var Diem=(function(){
       phien=p;nut.textContent='⏹ Hát xong, xem điểm';o.textContent='Đang nghe '+bai.ai+' hát… giữ trang này mở.';
     },function(){nut.disabled=false;ac.close();o.textContent='Chưa được phép dùng mic. Bấm lại và chọn Cho phép.';});}
   /* tam nha mic (de tim bai bang giong noi) roi lay lai, diem van giu */
-  function tam(bat){var p=phien;if(!p)return;
+  function tam(bat){var p=phien;if(!p)return;var so=p.lan=(p.lan||0)+1;
     if(bat){p.nghi=true;p.mic.getTracks().forEach(function(t){t.stop();});return;}
-    if(!p.nghi)return;
+    if(!p.nghi||document.hidden)return;
     navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}}).then(function(mic){
-      if(phien!==p){mic.getTracks().forEach(function(t){t.stop();});return;}
-      p.src.disconnect();p.mic=mic;p.src=p.ac.createMediaStreamSource(mic);p.src.connect(p.an);p.nghi=false;},function(){});}
+      if(phien!==p||p.lan!==so){mic.getTracks().forEach(function(t){t.stop();});return;}
+      p.src.disconnect();p.mic=mic;p.src=p.ac.createMediaStreamSource(mic);p.src.connect(p.an);if(p.ac.state!=='running')p.ac.resume();p.nghi=false;},function(){});}
+  /* qua app khac thi tra mic cho app do, quay lai moi nghe tiep */
+  document.addEventListener('visibilitychange',function(){tam(document.hidden);});
   return {tam:tam,nut:function(n,x,h){nut=n;o=x;het=h;n.onclick=function(){if(phien)dung(true,true);else batDau();};},
     /* bai dang hat doi thi tu cham bai vua xong */
     bai:function(x){dang=x||null;if(phien&&(!x||x.k!==phien.bai.k))dung(true);},_toiThieu:function(s){TOITHIEU=s;}};
