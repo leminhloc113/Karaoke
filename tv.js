@@ -31,9 +31,15 @@
     else if(daDung){if(daDung.k===can.k){player.seekTo(bu(daDung.t,daDung.luc,player.getDuration?player.getDuration():0),true);player.playVideo();}daDung=null;}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&batDau&&('ontouchstart' in window)){giuSang();nutTo();}});
   /* mot may vua lam man hinh vua chon bai: bang chon nam ben phai, video van hien ben trai */
-  var bang=null;
+  var bang=null,tuDong=null;
+  /* chon bai xong 2 giay khong cham gi nua thi bang tu dong lai, video bung full */
+  function henDong(){clearTimeout(tuDong);tuDong=setTimeout(function(){tuDong=null;moBang(false);},2000);}
+  function nghe(){var d=bang.contentDocument;if(!d)return;
+    d.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.tron,#them'))henDong();},true);
+    ['touchstart','touchmove','input','scroll'].forEach(function(n){d.addEventListener(n,function(){if(tuDong)henDong();},true);});}
   function moBang(mo){
-    if(mo&&!bang){bang=document.createElement('iframe');bang.className='bang';bang.allow='microphone';bang.src='index.html?p='+ma;document.body.appendChild(bang);}
+    if(!mo){clearTimeout(tuDong);tuDong=null;}
+    if(mo&&!bang){bang=document.createElement('iframe');bang.className='bang';bang.allow='microphone';bang.onload=nghe;bang.src='index.html?p='+ma;document.body.appendChild(bang);}
     if(bang)bang.hidden=!mo;document.body.classList.toggle('chon',mo);$('mochon').textContent=mo?'✕ Đóng':'➕ Chọn bài';}
   $('mochon').onclick=function(){moBang(!document.body.classList.contains('chon'));};
   /* coi nhu bai van chay khi vang mat: giay luc thoat + thoi gian da di. Di qua 2 phut hoac qua cuoi bai thi phat tiep tu cho thoat */
