@@ -50,6 +50,16 @@
       });
     }).catch(function(e){bao(String(e.message)==='403'?'Hết lượt tìm hôm nay, hoặc khóa chưa đúng. Dán link vẫn dùng được.':'Không tìm được, kiểm tra mạng.');});
   };
+  /* tim bang giong noi: tam nha mic cham diem (ca cua man hinh Karaoke TV) de nhan giong */
+  var Nghe=window.SpeechRecognition||window.webkitSpeechRecognition,nghe=null;
+  function nhaMic(b){Diem.tam(b);try{if(window.parent!==window&&window.parent.Diem)window.parent.Diem.tam(b);}catch(e){}}
+  if(Nghe){$('noi').hidden=false;$('noi').onclick=function(){
+    if(nghe){nghe.tuDung=true;nghe.stop();return;}
+    var r=new Nghe();r.lang='vi-VN';r.interimResults=false;nghe=r;nhaMic(true);$('noi').style.background='#e53935';$('noi').style.color='#fff';bao('Đang nghe… đọc tên bài hát.');
+    r.onresult=function(e){$('tim').value=e.results[0][0].transcript.replace(/[.?!]+$/,'');bao('');$('f').requestSubmit();};
+    r.onerror=function(e){bao(e.error==='not-allowed'||e.error==='service-not-allowed'?'Chưa được phép dùng mic.':'Chưa nghe rõ, bấm micro nói lại.');};
+    r.onend=function(){nghe=null;$('noi').style.background='';$('noi').style.color='';if($('bao').textContent.indexOf('Đang nghe')===0)bao(r.tuDung?'Đã dừng nghe.':'Chưa nghe rõ, bấm micro nói lại.');nhaMic(false);};
+    try{r.start();}catch(e){r.onend();}};}
   [].forEach.call($('tong').children,function(b){b.onclick=function(){tong=tong===b.dataset.t?'':b.dataset.t;[].forEach.call($('tong').children,function(c){c.className=c.dataset.t===tong?'on':'';});if($('tim').value.trim())$('f').requestSubmit();};});
   Diem.nut($('cham'),$('kqd'),function(x){
     /* chi chu phong hoac nguoi chon bai moi lam ngung bai, tranh bam cham diem de cat bai nguoi khac */

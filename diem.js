@@ -37,9 +37,9 @@ var Diem=(function(){
     var ac=new AC(),bai={k:dang.k,ai:dang.ai||'Khách'};nut.disabled=true;
     md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}}).then(function(mic){
       nut.disabled=false;ac.resume();
-      var an=ac.createAnalyser();an.fftSize=2048;ac.createMediaStreamSource(mic).connect(an);
-      var b=new Float32Array(an.fftSize),p={mic:mic,ac:ac,bai:bai,tong:0,co:0,to:0,ds:[],nen:1};
-      p.h=setInterval(function(){an.getFloatTimeDomainData(b);var s=0;for(var i=0;i<b.length;i++)s+=b[i]*b[i];var r=Math.sqrt(s/b.length),c=null;
+      var an=ac.createAnalyser();an.fftSize=2048;var src=ac.createMediaStreamSource(mic);src.connect(an);
+      var b=new Float32Array(an.fftSize),p={src:src,mic:mic,ac:ac,bai:bai,tong:0,co:0,to:0,ds:[],nen:1};
+      p.an=an;p.h=setInterval(function(){if(p.nghi)return;an.getFloatTimeDomainData(b);var s=0;for(var i=0;i<b.length;i++)s+=b[i]*b[i];var r=Math.sqrt(s/b.length),c=null;
         p.tong++;
         p.nen=Math.min(p.nen*1.005+0.00001,r);
         if(r>Math.max(0.02,Math.min(p.nen*2.5,0.08))){p.co++;p.to+=r;c=cao(b,ac.sampleRate);}
@@ -47,7 +47,14 @@ var Diem=(function(){
       if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){p.sang=w;},function(){});
       phien=p;nut.textContent='⏹ Hát xong, xem điểm';o.textContent='Đang nghe '+bai.ai+' hát… giữ trang này mở.';
     },function(){nut.disabled=false;ac.close();o.textContent='Chưa được phép dùng mic. Bấm lại và chọn Cho phép.';});}
-  return {nut:function(n,x,h){nut=n;o=x;het=h;n.onclick=function(){if(phien)dung(true,true);else batDau();};},
+  /* tam nha mic (de tim bai bang giong noi) roi lay lai, diem van giu */
+  function tam(bat){var p=phien;if(!p)return;
+    if(bat){p.nghi=true;p.mic.getTracks().forEach(function(t){t.stop();});return;}
+    if(!p.nghi)return;
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}}).then(function(mic){
+      if(phien!==p){mic.getTracks().forEach(function(t){t.stop();});return;}
+      p.src.disconnect();p.mic=mic;p.src=p.ac.createMediaStreamSource(mic);p.src.connect(p.an);p.nghi=false;},function(){});}
+  return {tam:tam,nut:function(n,x,h){nut=n;o=x;het=h;n.onclick=function(){if(phien)dung(true,true);else batDau();};},
     /* bai dang hat doi thi tu cham bai vua xong */
     bai:function(x){dang=x||null;if(phien&&(!x||x.k!==phien.bai.k))dung(true);},_toiThieu:function(s){TOITHIEU=s;}};
 })();
