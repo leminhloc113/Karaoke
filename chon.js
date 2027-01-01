@@ -52,25 +52,27 @@
     }).catch(function(e){bao(String(e.message)==='403'?'Hết lượt tìm hôm nay, hoặc khóa chưa đúng. Dán link vẫn dùng được.':'Không tìm được, kiểm tra mạng.');});
   };
   /* tim bang giong noi: tu thu am vai giay roi nho Gemini chep ra chu. Khoa Gemini chi luu trong may nay, khong dua len GitHub */
-  var thu=null,dai=0,MAU=['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
+  var thu=null,dai=0,MAU=['gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
   function nhaMic(b){Diem.tam(b);try{if(window.parent!==window&&window.parent.Diem)window.parent.Diem.tam(b);}catch(e){}}
   function doNut(b){$('noi').style.background=b?'#e53935':'';$('noi').style.color=b?'#fff':'';}
   function hoiKhoa(){var k=prompt('Dán khóa Gemini (lấy ở aistudio.google.com/apikey). Chỉ lưu trong máy này.');k=(k||'').trim();if(k)nho('k_gm',k);return k;}
   function chep(data,kieu,khoa,i){
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MAU[i]+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':khoa},
+    var ngat=window.AbortController?new AbortController():null,hen=setTimeout(function(){if(ngat)ngat.abort();},6000);
+    bao('Đang chép ra chữ…');
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MAU[i]+':generateContent',{method:'POST',signal:ngat?ngat.signal:undefined,headers:{'Content-Type':'application/json','x-goog-api-key':khoa},
       body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:kieu,data:data}},{text:'Chép lại đúng từng tiếng người Việt nói trong đoạn ghi âm. Không đoán, không đổi thành tên bài hát khác, không thêm gì. Nếu không nghe rõ tiếng người nói thì chỉ trả về ---'}]}],generationConfig:{temperature:0}})}).then(function(r){
-        if((r.status===404||r.status===429||r.status===503)&&i+1<MAU.length)return chep(data,kieu,khoa,i+1);
+        if((r.status===404||r.status===429||r.status===503)&&i+1<MAU.length)return clearTimeout(hen), chep(data,kieu,khoa,i+1);
         if(!r.ok)throw new Error(r.status);
-        return r.json().then(function(j){ghiChu='Bản 18 · '+MAU[i]+' · thu '+Math.round(dai/1000)+' giây. Đọc: ';var c=j.candidates&&j.candidates[0],p=c&&c.content&&c.content.parts;return (p||[]).map(function(x){return x.text||'';}).join('').trim();});});}
+        return r.json().then(function(j){clearTimeout(hen);ghiChu='Bản 19 · '+MAU[i]+' · thu '+Math.round(dai/1000)+' giây. Đọc: ';var c=j.candidates&&j.candidates[0],p=c&&c.content&&c.content.parts;return (p||[]).map(function(x){return x.text||'';}).join('').trim();});}).catch(function(e){clearTimeout(hen);if(e.name!=='AbortError')throw e;throw new Error('quá lâu');});}
   function gui(blob){
     var f=new FileReader();f.onload=function(){
-      bao('Đang chép ra chữ…');
       chep(String(f.result).split(',')[1],(blob.type||'audio/webm').split(';')[0],nho('k_gm'),0).then(function(t){
         t=t.replace(/[.?!"]+$/,'').replace(/^"/,'');
         if(!t||/^-+$/.test(t)){bao('Chưa nghe ra chữ nào, bấm micro đọc lại.');return;}
         ghiChu+=t;$('tim').value=t;$('f').requestSubmit();
       }).catch(function(e){var m=String(e.message);
         if(m==='400'||m==='401'||m==='403'){nho('k_gm','');bao('Khóa Gemini chưa đúng (lỗi '+m+'). Bấm micro để dán lại.');}
+        else if(m==='quá lâu')bao('Mạng chậm quá. Bấm ô tìm rồi dùng micro bàn phím cho nhanh.');
         else bao(m==='429'?'Gemini hết lượt, thử lại sau.':'Không chép được ra chữ ('+m+').');});};
     f.readAsDataURL(blob);}
   var md=navigator.mediaDevices;
