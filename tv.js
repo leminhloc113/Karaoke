@@ -24,6 +24,11 @@
   function nutTo(){$('lai').hidden=!(batDau&&('ontouchstart' in window)&&document.documentElement.requestFullscreen&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches);}
   $('lai').onclick=function(){toanManHinh();if(san&&dang)player.playVideo();};
   document.addEventListener('fullscreenchange',nutTo);
+  /* thoat ra thi dung tieng, quay lai nhay toi dung giay nhu bai van chay; bai dang tam dung san thi de nguyen */
+  var daDung=null;
+  document.addEventListener('visibilitychange',function(){if(!('ontouchstart' in window)||!san||!can)return;
+    if(document.hidden){var s=player.getPlayerState();if(s===1||s===3){ghi();daDung={k:can.k,t:player.getCurrentTime(),luc:Date.now()};player.pauseVideo();}}
+    else if(daDung){if(daDung.k===can.k){player.seekTo(bu(daDung.t,daDung.luc,player.getDuration?player.getDuration():0),true);player.playVideo();}daDung=null;}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&batDau&&('ontouchstart' in window)){giuSang();nutTo();}});
   /* mot may vua lam man hinh vua chon bai: bang chon nam ben phai, video van hien ben trai */
   var bang=null;
@@ -31,6 +36,11 @@
     if(mo&&!bang){bang=document.createElement('iframe');bang.className='bang';bang.allow='microphone';bang.src='index.html?p='+ma;document.body.appendChild(bang);}
     if(bang)bang.hidden=!mo;document.body.classList.toggle('chon',mo);$('mochon').textContent=mo?'✕ Đóng':'➕ Chọn bài';}
   $('mochon').onclick=function(){moBang(!document.body.classList.contains('chon'));};
+  /* coi nhu bai van chay khi vang mat: giay luc thoat + thoi gian da di. Di qua 2 phut hoac qua cuoi bai thi phat tiep tu cho thoat */
+  function bu(t,luc,dai){var di=(Date.now()-luc)/1000,moi=t+di;return di<120&&!(dai&&moi>dai-5)?moi:t;}
+  function doanDo(k){var a=String(nho('k_vt')||'').split('|');if(a[0]!==k)return 0;var t=bu(+a[1],+a[2]||0,+a[3]||0);return t>5?Math.floor(t):0;}
+  function ghi(){if(!san||!can||can.k!==dang||!player.getCurrentTime||!dung())return;var t=player.getCurrentTime();if(t>3)nho('k_vt',[can.k,t,Date.now(),player.getDuration?player.getDuration():0].join('|'));}
+  setInterval(function(){if(!document.hidden)ghi();},1000);
   function xong(k){Phong.bo(k).then(function(){lay();},function(){});}
   function taoPlayer(){
     if(player||!(window.YT&&YT.Player))return;
@@ -38,17 +48,17 @@
       onReady:function(){san=true;if(can)chay();},
       onStateChange:function(e){if(!can||can.k!==dang)return;if(e.data===0&&dung())xong(can.k);},
       onError:function(){var k=dang;if(!can||!dung())return;man('<h1>Video này không cho phát ở đây, qua bài khác…</h1>');hen=setTimeout(function(){if(dang===k)xong(k);},4000);}}};
-    if(can)o.videoId=can.id;
+    if(can){o.videoId=can.id;if(can.tu)o.playerVars.start=can.tu;}
     player=new YT.Player('yt',o);
   }
   /* bo qua su kien tre cua video cu */
   function dung(){var d=player.getVideoData&&player.getVideoData();return !d||!d.video_id||d.video_id===can.id;}
-  function chay(){player.loadVideoById(can.id);}
+  function chay(){player.loadVideoById({videoId:can.id,startSeconds:can.tu||0});}
   window.onYouTubeIframeAPIReady=function(){if(batDau){taoPlayer();}};
   function phat(x){
     var id=/^[\w-]{11}$/.test(x.id||'')?x.id:'';
     if(!id){xong(x.k);return;}
-    clearTimeout(hen);can={k:x.k,id:id};hienVideo();
+    clearTimeout(hen);can={k:x.k,id:id,tu:doanDo(x.k)};hienVideo();
     if(san)chay();else taoPlayer();
   }
   /* dang hat thi video phu kin man hinh; co diem thi thu lai 20 giay de thay bang diem */
@@ -63,6 +73,7 @@
     hang=l;$('bao').textContent='';
     var x=l[0];
     if(batDau){if(x&&x.k!==dang){dang=x.k;phat(x);}else if(!x&&dang){dang=null;cho();}}
+    if(!batDau&&$('di'))$('di').textContent=x&&doanDo(x.k)?'▶ Hát tiếp':'▶ Bắt đầu';
     var k=x?x.k:'';if(k!==khoa){truoc=ten;doiLuc=Date.now();khoa=k;}ten=x?x.ai||'Khách':'';
     $('hat').hidden=!(batDau&&x);
     if(batDau&&x){$('ten').textContent=x.ai||'Khách';$('bai').textContent=x.t;}
