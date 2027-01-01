@@ -20,14 +20,16 @@ var Diem=(function(){
     return {dung:kep((0.2-sai/not.length)/0.15),chac:kep((0.35-lech/not.length)/0.28),giu:kep((not.length/cap-0.3)/0.5),giong:kep((khop-0.72)/0.26)};}
   function tinh(p){
     if(p.tong<TOITHIEU*8)return {loi:'Hát ngắn quá, chưa chấm được.'};
-    var ty=p.co/p.tong;if(ty<0.05)return {loi:'Micro nghe nhỏ quá, chưa chấm được. (mức '+Math.round((p.dinh||0)*1000)+', nghe '+Math.round(ty*100)+'%)'};
-    var m=xet(p),d=30+24*m.dung+14*m.chac+10*m.giu+16*m.giong+4*Math.min(1,ty/0.5)+2*Math.min(1,p.to/p.co/0.12);
-    return {diem:Math.max(30,Math.min(100,Math.round(d)))};}
+    var ty=p.co/p.tong,so=' (mức '+Math.round((p.dinh||0)*1000)+', nghe '+Math.round(ty*100)+'%)';
+    if(ty<0.1)return {loi:'Không nghe thấy ai hát, không chấm.'+so};
+    /* hat cang it thi diem cang thap: nhac nen con sot lai khong duoc diem cao */
+    var m=xet(p),d=30+(24*m.dung+14*m.chac+10*m.giu+16*m.giong+4*Math.min(1,ty/0.5)+2*Math.min(1,p.to/p.co/0.12))*Math.min(1,ty/0.35);
+    return {so:so,diem:Math.max(30,Math.min(100,Math.round(d)))};}
   function dung(cham,tuBam){
     var p=phien;if(!p)return;phien=null;clearInterval(p.h);p.mic.getTracks().forEach(function(t){t.stop();});p.ac.close();if(p.sang)p.sang.release().catch(function(){});
     nut.textContent='🎙 Chấm điểm';if(!cham)return;
     var k=tinh(p);if(k.loi){o.textContent=k.loi;return;}
-    o.textContent='🏆 '+p.bai.ai+': '+k.diem+' điểm';
+    o.textContent='🏆 '+p.bai.ai+': '+k.diem+' điểm'+k.so;
     /* tu bam Hat xong: gui diem xong thi ngung bai, qua bai ke */
     Phong.gui(k.diem).then(function(){if(tuBam&&het&&dang&&dang.k===p.bai.k)het(dang);},function(){o.textContent+=' (chưa gửi được lên TV)';});}
   function batDau(){
@@ -35,14 +37,14 @@ var Diem=(function(){
     var md=navigator.mediaDevices,AC=window.AudioContext||window.webkitAudioContext;
     if(!md||!AC){o.textContent='Máy này không dùng mic được, mở bằng Chrome.';return;}
     var ac=new AC(),bai={k:dang.k,ai:dang.ai||'Khách'};nut.disabled=true;
-    md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}}).then(function(mic){
+    md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}}).then(function(mic){
       nut.disabled=false;ac.resume();
       var an=ac.createAnalyser();an.fftSize=2048;var src=ac.createMediaStreamSource(mic);src.connect(an);
       var b=new Float32Array(an.fftSize),p={src:src,mic:mic,ac:ac,bai:bai,tong:0,co:0,to:0,ds:[],nen:1};
       p.an=an;p.h=setInterval(function(){if(p.nghi)return;an.getFloatTimeDomainData(b);var s=0;for(var i=0;i<b.length;i++)s+=b[i]*b[i];var r=Math.sqrt(s/b.length),c=null;
         p.tong++;p.dinh=Math.max(p.dinh||0,r);
         p.nen=Math.min(p.nen*1.005+0.00001,r);
-        if(r>Math.max(0.006,Math.min(p.nen*1.15,0.03))){p.co++;p.to+=r;c=cao(b,ac.sampleRate);}
+        if(r>Math.max(0.008,Math.min(p.nen*1.3,0.03))){p.co++;p.to+=r;c=cao(b,ac.sampleRate);}
         p.ds.push(c);},125);
       if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){p.sang=w;},function(){});
       phien=p;nut.textContent='⏹ Hát xong, xem điểm';o.textContent='Đang nghe '+bai.ai+' hát… giữ trang này mở.';
@@ -51,7 +53,7 @@ var Diem=(function(){
   function tam(bat){var p=phien;if(!p)return;
     if(bat){p.nghi=true;p.mic.getTracks().forEach(function(t){t.stop();});return;}
     if(!p.nghi)return;
-    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}}).then(function(mic){
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}}).then(function(mic){
       if(phien!==p){mic.getTracks().forEach(function(t){t.stop();});return;}
       p.src.disconnect();p.mic=mic;p.src=p.ac.createMediaStreamSource(mic);p.src.connect(p.an);p.nghi=false;},function(){});}
   return {tam:tam,nut:function(n,x,h){nut=n;o=x;het=h;n.onclick=function(){if(phien)dung(true,true);else batDau();};},

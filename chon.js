@@ -37,57 +37,54 @@
     Phong.them({t:String(t).slice(0,200),id:id,ai:ai}).then(function(){cuaToi.push(id+'|'+ai);cuaToi=cuaToi.slice(-100);nho('k_cua',JSON.stringify(cuaToi));cu='';if(nut)nut.textContent='✓';bao('Đã thêm vào hàng chờ.');lay();},function(){if(nut)nut.disabled=false;bao('Chưa thêm được, kiểm tra mạng.');});
   }
   function giaiMa(h){var d=new DOMParser().parseFromString(h,'text/html');return d.body.textContent;}
-  var ghiChu='';
   $('f').onsubmit=function(e){
     e.preventDefault();var q=$('tim').value.trim();if(!q)return;
     if(!/^AIza/.test(KHOA_YOUTUBE)){bao('Chưa dán khóa YouTube vào config.js. Tạm thời dán link bài hát.');return;}
     bao('Đang tìm…');$('kq').innerHTML='';$('tim').blur();
     var u='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&q='+encodeURIComponent((/karaoke/i.test(q)?q:q+' karaoke')+(tong?' '+tong:''))+'&key='+encodeURIComponent(KHOA_YOUTUBE);
     fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){
-      bao((j.items.length?'':'Không thấy bài nào. ')+ghiChu);ghiChu='';
+      bao(j.items.length?'':'Không thấy bài nào.');
       j.items.forEach(function(v){
         var t=giaiMa(v.snippet.title),b=document.createElement('button');b.textContent='+';b.className='tron';b.setAttribute('aria-label','Chọn bài');b.onclick=function(){them(t,v.id.videoId,b);};
         var li=dong({t:t,ai:giaiMa(v.snippet.channelTitle)},null,b),img=document.createElement('img');img.alt='';img.src=v.snippet.thumbnails.default.url;li.replaceChild(img,li.firstChild);$('kq').appendChild(li);
       });
     }).catch(function(e){bao(String(e.message)==='403'?'Hết lượt tìm hôm nay, hoặc khóa chưa đúng. Dán link vẫn dùng được.':'Không tìm được, kiểm tra mạng.');});
   };
-  /* tim bang giong noi: tu thu am vai giay roi nho Gemini chep ra chu. Khoa Gemini chi luu trong may nay, khong dua len GitHub */
-  var thu=null,dai=0,MAU=['gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
+  /* tim bang giong noi: noi toi dau chu hien toi do. Lan dau khong ra chu thi tu thu lai mot lan qua cua so kia */
+  var nghe=null;
   function nhaMic(b){Diem.tam(b);try{if(window.parent!==window&&window.parent.Diem)window.parent.Diem.tam(b);}catch(e){}}
   function doNut(b){$('noi').style.background=b?'#e53935':'';$('noi').style.color=b?'#fff':'';}
-  function hoiKhoa(){var k=prompt('Dán khóa Gemini (lấy ở aistudio.google.com/apikey). Chỉ lưu trong máy này.');k=(k||'').trim();if(k)nho('k_gm',k);return k;}
-  function chep(data,kieu,khoa,i){
-    var ngat=window.AbortController?new AbortController():null,hen=setTimeout(function(){if(ngat)ngat.abort();},6000);
-    bao('Đang chép ra chữ…');
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MAU[i]+':generateContent',{method:'POST',signal:ngat?ngat.signal:undefined,headers:{'Content-Type':'application/json','x-goog-api-key':khoa},
-      body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:kieu,data:data}},{text:'Chép lại đúng từng tiếng người Việt nói trong đoạn ghi âm. Không đoán, không đổi thành tên bài hát khác, không thêm gì. Nếu không nghe rõ tiếng người nói thì chỉ trả về ---'}]}],generationConfig:{temperature:0}})}).then(function(r){
-        if((r.status===404||r.status===429||r.status===503)&&i+1<MAU.length)return clearTimeout(hen), chep(data,kieu,khoa,i+1);
-        if(!r.ok)throw new Error(r.status);
-        return r.json().then(function(j){clearTimeout(hen);ghiChu='Bản 19 · '+MAU[i]+' · thu '+Math.round(dai/1000)+' giây. Đọc: ';var c=j.candidates&&j.candidates[0],p=c&&c.content&&c.content.parts;return (p||[]).map(function(x){return x.text||'';}).join('').trim();});}).catch(function(e){clearTimeout(hen);if(e.name!=='AbortError')throw e;throw new Error('quá lâu');});}
-  function gui(blob){
-    var f=new FileReader();f.onload=function(){
-      chep(String(f.result).split(',')[1],(blob.type||'audio/webm').split(';')[0],nho('k_gm'),0).then(function(t){
-        t=t.replace(/[.?!"]+$/,'').replace(/^"/,'');
-        if(!t||/^-+$/.test(t)){bao('Chưa nghe ra chữ nào, bấm micro đọc lại.');return;}
-        ghiChu+=t;$('tim').value=t;$('f').requestSubmit();
-      }).catch(function(e){var m=String(e.message);
-        if(m==='400'||m==='401'||m==='403'){nho('k_gm','');bao('Khóa Gemini chưa đúng (lỗi '+m+'). Bấm micro để dán lại.');}
-        else if(m==='quá lâu')bao('Mạng chậm quá. Bấm ô tìm rồi dùng micro bàn phím cho nhanh.');
-        else bao(m==='429'?'Gemini hết lượt, thử lại sau.':'Không chép được ra chữ ('+m+').');});};
-    f.readAsDataURL(blob);}
-  var md=navigator.mediaDevices;
-  if(md&&window.MediaRecorder){$('noi').hidden=false;$('noi').onclick=function(){
-    if(thu){if(thu.dung)thu.dung();return;}
-    if(!nho('k_gm')&&!hoiKhoa())return;
-    thu={};doNut(true);nhaMic(true);bao('Đang mở mic…');
-    function xong(){thu=null;doNut(false);nhaMic(false);}
-    md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}}).then(function(mic){
-      var r=new MediaRecorder(mic),manh=[],hen;
-      r.ondataavailable=function(e){if(e.data.size)manh.push(e.data);};
-      r.onstop=function(){dai=Date.now()-thu.luc;clearTimeout(hen);mic.getTracks().forEach(function(t){t.stop();});xong();gui(new Blob(manh,{type:r.mimeType}));};
-      thu.dung=function(){if(r.state!=='inactive')r.stop();};
-      var luc=Date.now();thu.luc=luc;r.start();hen=setTimeout(thu.dung,6000);bao('Đọc tên bài hát, xong bấm micro lần nữa.');
-    }).catch(function(){xong();bao('Chưa dùng được mic. Kiểm tra quyền micro.');});};}
+  function bo(w){try{return w.SpeechRecognition||w.webkitSpeechRecognition;}catch(e){return null;}}
+  var CUA=[bo(window)];if(window.parent!==window&&bo(window.parent))CUA.push(bo(window.parent));else CUA.push(CUA[0]);
+  var LOI={'not-allowed':'Chưa được phép dùng micro.','service-not-allowed':'Máy không cho Chrome nhận giọng.','audio-capture':'Không lấy được micro, có thể app khác đang giữ.','network':'Nhận giọng cần mạng, mạng đang lỗi.','language-not-supported':'Máy chưa hỗ trợ tiếng Việt.'};
+  function nghethu(lan,vet){
+    var r=new CUA[lan](),chu2='',het=false,hen,yen,tuDung=false,loi='';
+    function ghi(x){if(vet.indexOf(x)<0||x==='|')vet.push(x);}
+    function henYen(ms){clearTimeout(yen);yen=setTimeout(dung,ms);}
+    function dung(){try{r.stop();}catch(e){}clearTimeout(hen);hen=setTimeout(xong,chu2?300:2500);}
+    function xong(){if(het)return;het=true;clearTimeout(hen);clearTimeout(yen);try{r.abort();}catch(e){}
+      if(!chu2&&!tuDung&&lan===0&&loi!=='not-allowed'){ghi('|');bao('Chưa ra chữ, đọc lại lần nữa…');setTimeout(function(){if(nghe)nghethu(1,vet);},250);return;}
+      nghe=null;doNut(false);nhaMic(false);
+      if(chu2){$('tim').value=chu2.replace(/[.?!]+$/,'');bao('');$('f').requestSubmit();return;}
+      if(tuDung&&vet.indexOf('tiếng')<0){bao('Đã dừng nghe.');return;}
+      bao((LOI[loi]||'Máy không trả chữ về.')+' (Bản 20: '+vet.join(' ')+')');}
+    nghe={dung:function(){tuDung=true;dung();}};
+    r.lang='vi-VN';r.interimResults=true;r.maxAlternatives=1;
+    r.onaudiostart=function(){ghi('mic');bao('Đọc tên bài hát…');};
+    r.onspeechstart=function(){ghi('tiếng');};
+    r.onresult=function(e){var t='',cuoi=false;for(var i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)cuoi=true;}
+      t=t.trim();if(!t)return;ghi('chữ');chu2=t;$('tim').value=t;if(cuoi)xong();else henYen(1500);};
+    r.onnomatch=function(){ghi('không-khớp');};
+    r.onerror=function(e){if(e.error==='aborted'&&het)return;loi=e.error;ghi('lỗi-'+e.error);};
+    r.onend=function(){ghi('hết');xong();};
+    hen=setTimeout(dung,8000);
+    try{r.start();}catch(e){loi=e.name;ghi('lỗi-'+e.name);xong();}}
+  if(CUA[0]){$('noi').hidden=false;$('noi').onclick=function(){
+    if(nghe){nghe.dung();return;}
+    nghe={dung:function(){nghe=null;doNut(false);nhaMic(false);bao('Đã dừng nghe.');}};
+    $('tim').value='';$('tim').blur();doNut(true);nhaMic(true);bao('Đang mở micro…');
+    /* cho mic cham diem nha ra */
+    setTimeout(function(){if(nghe)nghethu(0,[]);},250);};}
   [].forEach.call($('tong').children,function(b){b.onclick=function(){tong=tong===b.dataset.t?'':b.dataset.t;[].forEach.call($('tong').children,function(c){c.className=c.dataset.t===tong?'on':'';});if($('tim').value.trim())$('f').requestSubmit();};});
   Diem.nut($('cham'),$('kqd'),function(x){
     /* chi chu phong hoac nguoi chon bai moi lam ngung bai, tranh bam cham diem de cat bai nguoi khac */
