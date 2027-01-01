@@ -6,7 +6,7 @@
   function cua(x){return cuaToi.indexOf(x.id+'|'+x.ai)>=0;}
   function bam(s){var h=7;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%1000003;return h;}
   var MACDINH='5279';
-  function veChu(){$('doi').hidden=!chinh;$('chu').textContent=chinh?'👑 Máy chính':chu?'👑 Đang là chủ phòng':'🔒 Nhập mã chủ phòng';$('chu').style.background=chu?'var(--vang)':'';$('chu').style.color=chu?'#123a46':'';}
+  function veChu(){$('doi').hidden=!chinh;$('chu').textContent=chinh?'👑 Máy chính':chu?'👑 Đang là chủ phòng':'👤 KHÁCH';$('chu').style.background=chu?'var(--vang)':'';$('chu').style.color=chu?'#123a46':'';}
   var m=(/[?&]p=([A-Za-z0-9]{6})/.exec(location.search)||[])[1]||nho('k_phong'),hang=[],cu='',lay=null;
   function bao(t){$('bao').textContent=t||'';}
   function doiQuyen(){veChu();cu='';ve(hang);}
