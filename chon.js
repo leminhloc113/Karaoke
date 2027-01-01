@@ -50,29 +50,41 @@
       });
     }).catch(function(e){bao(String(e.message)==='403'?'Hết lượt tìm hôm nay, hoặc khóa chưa đúng. Dán link vẫn dùng được.':'Không tìm được, kiểm tra mạng.');});
   };
-  /* tim bang giong noi: tam nha mic cham diem (ca cua man hinh Karaoke TV) de nhan giong */
-  var Nghe=window.SpeechRecognition||window.webkitSpeechRecognition,nghe=null;
-  /* nam trong man hinh Karaoke TV thi cho trang ngoai nghe: nhan giong trong khung con co may khong tra chu */
-  try{if(window.parent!==window)Nghe=window.parent.SpeechRecognition||window.parent.webkitSpeechRecognition||Nghe;}catch(e){}
+  /* tim bang giong noi: tu thu am vai giay roi nho Gemini chep ra chu. Khoa Gemini chi luu trong may nay, khong dua len GitHub */
+  var thu=null,MAU=['gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
   function nhaMic(b){Diem.tam(b);try{if(window.parent!==window&&window.parent.Diem)window.parent.Diem.tam(b);}catch(e){}}
-  var LOI={'not-allowed':'Chưa được phép dùng mic.','service-not-allowed':'Máy không cho dùng nhận giọng.','no-speech':'Không nghe thấy tiếng nói.','audio-capture':'Không lấy được mic, có thể app khác đang giữ.','network':'Nhận giọng cần mạng, đang lỗi mạng.','language-not-supported':'Máy chưa hỗ trợ tiếng Việt.'};
-  if(Nghe){$('noi').hidden=false;$('noi').onclick=function(){
-    if(nghe){nghe.tuDung=true;nghe.xong();return;}
-    var r=new Nghe(),chuNghe='',het=false,hen;nghe=r;r.lang='vi-VN';r.interimResults=true;
-    r.xong=function(){try{r.stop();}catch(e){}setTimeout(ketThuc,1500);};
-    function ketThuc(loi){if(het)return;het=true;clearTimeout(hen);nghe=null;try{r.abort&&r.abort();}catch(e){}
-      $('noi').style.background='';$('noi').style.color='';nhaMic(false);
-      if(chuNghe){$('tim').value=chuNghe.replace(/[.?!]+$/,'');bao('');$('f').requestSubmit();}
-      else bao(r.loi?(LOI[r.loi]||'Lỗi nhận giọng: '+r.loi):r.tuDung?'Đã dừng nghe.':'Chưa nghe được chữ nào, bấm micro nói lại.');}
-    nhaMic(true);$('noi').style.background='#e53935';$('noi').style.color='#fff';bao('Đang mở mic…');
-    r.onaudiostart=function(){bao('Mic đã mở, đọc tên bài hát…');};
-    r.onspeechstart=function(){bao('Đang nghe thấy tiếng…');};
-    r.onresult=function(e){var t='',cuoi=false;for(var i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)cuoi=true;}chuNghe=t.trim();$('tim').value=chuNghe;if(cuoi)ketThuc();};
-    r.onerror=function(e){if(e.error!=='aborted')r.loi=e.error;};
-    r.onend=function(){ketThuc();};
-    hen=setTimeout(function(){r.xong();},10000);
-    /* cho mic cham diem nha han roi moi nghe */
-    setTimeout(function(){if(het)return;try{r.start();}catch(e){r.loi=e.name;ketThuc();}},300);};}
+  function doNut(b){$('noi').style.background=b?'#e53935':'';$('noi').style.color=b?'#fff':'';}
+  function hoiKhoa(){var k=prompt('Dán khóa Gemini (lấy ở aistudio.google.com/apikey). Chỉ lưu trong máy này.');k=(k||'').trim();if(k)nho('k_gm',k);return k;}
+  function chep(data,kieu,khoa,i){
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MAU[i]+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':khoa},
+      body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:kieu,data:data}},{text:'Đoạn ghi âm là người Việt đọc tên bài hát hoặc ca sĩ cần tìm. Chỉ trả về đúng các chữ nghe được, không thêm gì. Có thể có nhạc nền, hãy bỏ qua lời hát của nhạc nền. Nếu không nghe thấy ai đọc thì trả về ---'}]}]})}).then(function(r){
+        if(r.status===404&&i+1<MAU.length)return chep(data,kieu,khoa,i+1);
+        if(!r.ok)throw new Error(r.status);
+        return r.json().then(function(j){var c=j.candidates&&j.candidates[0],p=c&&c.content&&c.content.parts;return (p||[]).map(function(x){return x.text||'';}).join('').trim();});});}
+  function gui(blob){
+    var f=new FileReader();f.onload=function(){
+      bao('Đang chép ra chữ…');
+      chep(String(f.result).split(',')[1],(blob.type||'audio/webm').split(';')[0],nho('k_gm'),0).then(function(t){
+        t=t.replace(/[.?!"]+$/,'').replace(/^"/,'');
+        if(!t||/^-+$/.test(t)){bao('Chưa nghe ra chữ nào, bấm micro đọc lại.');return;}
+        $('tim').value=t;bao('');$('f').requestSubmit();
+      }).catch(function(e){var m=String(e.message);
+        if(m==='400'||m==='401'||m==='403'){nho('k_gm','');bao('Khóa Gemini chưa đúng (lỗi '+m+'). Bấm micro để dán lại.');}
+        else bao(m==='429'?'Gemini hết lượt, thử lại sau.':'Không chép được ra chữ ('+m+').');});};
+    f.readAsDataURL(blob);}
+  var md=navigator.mediaDevices;
+  if(md&&window.MediaRecorder){$('noi').hidden=false;$('noi').onclick=function(){
+    if(thu){if(thu.dung)thu.dung();return;}
+    if(!nho('k_gm')&&!hoiKhoa())return;
+    thu={};doNut(true);nhaMic(true);bao('Đang mở mic…');
+    function xong(){thu=null;doNut(false);nhaMic(false);}
+    md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(mic){
+      var r=new MediaRecorder(mic),manh=[],hen;
+      r.ondataavailable=function(e){if(e.data.size)manh.push(e.data);};
+      r.onstop=function(){clearTimeout(hen);mic.getTracks().forEach(function(t){t.stop();});xong();gui(new Blob(manh,{type:r.mimeType}));};
+      thu.dung=function(){if(r.state!=='inactive')r.stop();};
+      r.start();hen=setTimeout(thu.dung,6000);bao('Đọc tên bài hát, xong bấm micro lần nữa.');
+    }).catch(function(){xong();bao('Chưa dùng được mic. Kiểm tra quyền micro.');});};}
   [].forEach.call($('tong').children,function(b){b.onclick=function(){tong=tong===b.dataset.t?'':b.dataset.t;[].forEach.call($('tong').children,function(c){c.className=c.dataset.t===tong?'on':'';});if($('tim').value.trim())$('f').requestSubmit();};});
   Diem.nut($('cham'),$('kqd'),function(x){
     /* chi chu phong hoac nguoi chon bai moi lam ngung bai, tranh bam cham diem de cat bai nguoi khac */
