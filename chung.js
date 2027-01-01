@@ -4,14 +4,20 @@ var Phong=(function(){
   function url(p){return DIA_CHI_DATABASE+'/phong/'+ma+'/hang'+(p?'/'+p:'')+'.json';}
   function goi(p,cach,than){return fetch(url(p),{method:cach||'GET',body:than?JSON.stringify(than):undefined,cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
   function doc(){return goi().then(function(o){o=o||{};return Object.keys(o).sort().map(function(k){var x=o[k]||{};x.k=k;return x;});});}
-  return {dat:function(m){ma=m;},doc:doc,them:function(x){return goi('', 'POST', x);},bo:function(k){return goi(k,'DELETE');},
+  function urlD(){return DIA_CHI_DATABASE+'/phong/'+ma+'/qua.json';}
+  /* diem: mot con so = giay*1000 + diem */
+  function gui(d){return fetch(urlD(),{method:'PUT',body:String(Math.floor(Date.now()/1000)*1000+d)}).then(function(r){if(!r.ok)throw new Error(r.status);});}
+  function theoDiem(co){var cu;setInterval(function(){fetch(urlD(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(v){if(cu!==undefined&&v&&v!==cu)co(v%1000);cu=v||0;},function(){});},2000);}
+  /* dua bai len ngay sau bai dang hat: doi khoa de no xep giua bai 1 va bai 2 */
+  function len(dau,x){var k=dau.k+'!'+(1e13-Date.now()),o={};o[k]={t:x.t,id:x.id,ai:x.ai||''};o[x.k]=null;return goi('','PATCH',o);}
+  return {gui:gui,theoDiem:theoDiem,len:len,dat:function(m){ma=m;},doc:doc,them:function(x){return goi('', 'POST', x);},bo:function(k){return goi(k,'DELETE');},
     /* hoi lai moi 2 giay */
     theo:function(co,loi){var h=null;function lay(){clearTimeout(h);doc().then(function(l){co(l);},function(){if(loi)loi();}).then(function(){clearTimeout(h);h=setTimeout(lay,2000);});}lay();return lay;}};
 })();
 function maMoi(){var c='ABCDEFGHJKMNPQRSTUVWXYZ23456789',m='';for(var i=0;i<6;i++)m+=c.charAt(Math.floor(Math.random()*c.length));return m;}
 function nho(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v);}catch(e){}return '';}
 function dong(x,i,nut){var li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b'),n=document.createElement('small');
-  var e=document.createElement('em');e.textContent=i!=null?i:'♪';li.appendChild(e);b.textContent=x.t;n.textContent=x.ai||'';s.appendChild(b);s.appendChild(n);li.appendChild(s);if(nut)li.appendChild(nut);return li;}
+  var e=document.createElement('em');e.textContent=i!=null?i:'♪';li.appendChild(e);b.textContent=x.t;n.textContent=(x.ai||'')+(x.k&&x.k.indexOf('!')>0?' · ⭐ ưu tiên':'');s.appendChild(b);s.appendChild(n);li.appendChild(s);if(nut)li.appendChild(nut);return li;}
 /* chon nen: giong muc Nen cua Doc bao, moi may tu nho lua chon cua minh */
 (function(){
   var BG=[['Đen','#000000'],['Tối','#0b1224'],['Xám','#2d3748'],['Kem','#efe4cc'],['Trắng','#f7f9fc']],bg=4,o=document.getElementById('nen');

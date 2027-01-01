@@ -1,5 +1,6 @@
 (function(){
   var $=function(i){return document.getElementById(i);};
+  var tong='';
   var m=(/[?&]p=([A-Za-z0-9]{6})/.exec(location.search)||[])[1]||nho('k_phong'),hang=[],cu='',lay=null;
   function bao(t){$('bao').textContent=t||'';}
   function vao(ma){
@@ -9,9 +10,12 @@
   }
   function ve(l){
     hang=l;var s=JSON.stringify(l);if(s===cu)return;cu=s;
+    Diem.bai(l[0]);
     $('dang').innerHTML='';$('ds').innerHTML='';
     if(l[0])$('dang').appendChild(dong(l[0],null));
-    l.slice(1).forEach(function(x,i){var b=document.createElement('button');b.textContent='✕';b.className='xoa';b.setAttribute('aria-label','Bỏ bài');b.onclick=function(){Phong.bo(x.k).then(lay);};$('ds').appendChild(dong(x,i+1,b));});
+    l.slice(1).forEach(function(x,i){var b=document.createElement('button');b.textContent='✕';b.className='xoa';b.setAttribute('aria-label','Bỏ bài');b.onclick=function(){Phong.bo(x.k).then(lay);};var li=dong(x,i+1,b);
+      if(i>0){var u=document.createElement('button');u.textContent='⬆ Ưu tiên';u.className='len';u.onclick=function(){u.disabled=true;Phong.len(hang[0],x).then(lay,function(){u.disabled=false;bao('Chưa đổi được, kiểm tra mạng.');});};li.insertBefore(u,b);}
+      $('ds').appendChild(li);});
   }
   function them(t,id,nut){
     if(nut)nut.disabled=true;
@@ -22,7 +26,7 @@
     e.preventDefault();var q=$('tim').value.trim();if(!q)return;
     if(!/^AIza/.test(KHOA_YOUTUBE)){bao('Chưa dán khóa YouTube vào config.js. Tạm thời dán link bài hát.');return;}
     bao('Đang tìm…');$('kq').innerHTML='';$('tim').blur();
-    var u='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&q='+encodeURIComponent(/karaoke/i.test(q)?q:q+' karaoke')+'&key='+encodeURIComponent(KHOA_YOUTUBE);
+    var u='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&q='+encodeURIComponent((/karaoke/i.test(q)?q:q+' karaoke')+(tong?' '+tong:''))+'&key='+encodeURIComponent(KHOA_YOUTUBE);
     fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){
       bao(j.items.length?'':'Không thấy bài nào.');
       j.items.forEach(function(v){
@@ -31,6 +35,8 @@
       });
     }).catch(function(e){bao(String(e.message)==='403'?'Hết lượt tìm hôm nay, hoặc khóa chưa đúng. Dán link vẫn dùng được.':'Không tìm được, kiểm tra mạng.');});
   };
+  [].forEach.call($('tong').children,function(b){b.onclick=function(){tong=tong===b.dataset.t?'':b.dataset.t;[].forEach.call($('tong').children,function(c){c.className=c.dataset.t===tong?'on':'';});if($('tim').value.trim())$('f').requestSubmit();};});
+  Diem.nut($('cham'),$('kqd'));
   $('them').onclick=function(){var x=/(?:youtu\.be\/|[?&]v=|shorts\/|live\/)([\w-]{11})/.exec($('link').value);if(!x){bao('Link YouTube chưa đúng.');return;}them('Bài từ link YouTube',x[1]);$('link').value='';};
   $('qua').onclick=function(){if(hang[0])Phong.bo(hang[0].k).then(lay);};
   $('ok').onclick=function(){vao($('ma').value.trim());};
