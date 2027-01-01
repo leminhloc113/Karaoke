@@ -52,14 +52,27 @@
   };
   /* tim bang giong noi: tam nha mic cham diem (ca cua man hinh Karaoke TV) de nhan giong */
   var Nghe=window.SpeechRecognition||window.webkitSpeechRecognition,nghe=null;
+  /* nam trong man hinh Karaoke TV thi cho trang ngoai nghe: nhan giong trong khung con co may khong tra chu */
+  try{if(window.parent!==window)Nghe=window.parent.SpeechRecognition||window.parent.webkitSpeechRecognition||Nghe;}catch(e){}
   function nhaMic(b){Diem.tam(b);try{if(window.parent!==window&&window.parent.Diem)window.parent.Diem.tam(b);}catch(e){}}
+  var LOI={'not-allowed':'Chưa được phép dùng mic.','service-not-allowed':'Máy không cho dùng nhận giọng.','no-speech':'Không nghe thấy tiếng nói.','audio-capture':'Không lấy được mic, có thể app khác đang giữ.','network':'Nhận giọng cần mạng, đang lỗi mạng.','language-not-supported':'Máy chưa hỗ trợ tiếng Việt.'};
   if(Nghe){$('noi').hidden=false;$('noi').onclick=function(){
-    if(nghe){nghe.tuDung=true;nghe.stop();return;}
-    var r=new Nghe();r.lang='vi-VN';r.interimResults=false;nghe=r;nhaMic(true);$('noi').style.background='#e53935';$('noi').style.color='#fff';bao('Đang nghe… đọc tên bài hát.');
-    r.onresult=function(e){$('tim').value=e.results[0][0].transcript.replace(/[.?!]+$/,'');bao('');$('f').requestSubmit();};
-    r.onerror=function(e){bao(e.error==='not-allowed'||e.error==='service-not-allowed'?'Chưa được phép dùng mic.':'Chưa nghe rõ, bấm micro nói lại.');};
-    r.onend=function(){nghe=null;$('noi').style.background='';$('noi').style.color='';if($('bao').textContent.indexOf('Đang nghe')===0)bao(r.tuDung?'Đã dừng nghe.':'Chưa nghe rõ, bấm micro nói lại.');nhaMic(false);};
-    try{r.start();}catch(e){r.onend();}};}
+    if(nghe){nghe.tuDung=true;nghe.xong();return;}
+    var r=new Nghe(),chuNghe='',het=false,hen;nghe=r;r.lang='vi-VN';r.interimResults=true;
+    r.xong=function(){try{r.stop();}catch(e){}setTimeout(ketThuc,1500);};
+    function ketThuc(loi){if(het)return;het=true;clearTimeout(hen);nghe=null;try{r.abort&&r.abort();}catch(e){}
+      $('noi').style.background='';$('noi').style.color='';nhaMic(false);
+      if(chuNghe){$('tim').value=chuNghe.replace(/[.?!]+$/,'');bao('');$('f').requestSubmit();}
+      else bao(r.loi?(LOI[r.loi]||'Lỗi nhận giọng: '+r.loi):r.tuDung?'Đã dừng nghe.':'Chưa nghe được chữ nào, bấm micro nói lại.');}
+    nhaMic(true);$('noi').style.background='#e53935';$('noi').style.color='#fff';bao('Đang mở mic…');
+    r.onaudiostart=function(){bao('Mic đã mở, đọc tên bài hát…');};
+    r.onspeechstart=function(){bao('Đang nghe thấy tiếng…');};
+    r.onresult=function(e){var t='',cuoi=false;for(var i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)cuoi=true;}chuNghe=t.trim();$('tim').value=chuNghe;if(cuoi)ketThuc();};
+    r.onerror=function(e){if(e.error!=='aborted')r.loi=e.error;};
+    r.onend=function(){ketThuc();};
+    hen=setTimeout(function(){r.xong();},10000);
+    /* cho mic cham diem nha han roi moi nghe */
+    setTimeout(function(){if(het)return;try{r.start();}catch(e){r.loi=e.name;ketThuc();}},300);};}
   [].forEach.call($('tong').children,function(b){b.onclick=function(){tong=tong===b.dataset.t?'':b.dataset.t;[].forEach.call($('tong').children,function(c){c.className=c.dataset.t===tong?'on':'';});if($('tim').value.trim())$('f').requestSubmit();};});
   Diem.nut($('cham'),$('kqd'),function(x){
     /* chi chu phong hoac nguoi chon bai moi lam ngung bai, tranh bam cham diem de cat bai nguoi khac */
