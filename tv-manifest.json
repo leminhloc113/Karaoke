@@ -1,0 +1,25 @@
+{
+ "id": "tv.html",
+ "name": "Karaoke TV",
+ "short_name": "Karaoke TV",
+ "start_url": "tv.html",
+ "scope": "./tv.html",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#f7f9fc",
+ "theme_color": "#ff8a1f",
+ "icons": [
+  {
+   "src": "tv-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "tv-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

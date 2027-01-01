@@ -18,9 +18,13 @@
   /* dung dien thoai lam TV: toan man hinh, xoay ngang, giu man hinh sang (TV khong co cam ung nen bo qua) */
   function giuSang(){if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});}
   function toanManHinh(){if(!('ontouchstart' in window))return;var h=document.documentElement;giuSang();
-    document.addEventListener('visibilitychange',function(){if(!document.hidden)giuSang();});
     if(!h.requestFullscreen)return;var p=h.requestFullscreen();
     if(p&&p.then)p.then(function(){if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});},function(){});}
+  /* chuyen app roi quay lai thi trinh duyet thoat toan man hinh: hien nut de cham mot cai la vao lai */
+  function nutTo(){$('lai').hidden=!(batDau&&('ontouchstart' in window)&&document.documentElement.requestFullscreen&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches);}
+  $('lai').onclick=function(){toanManHinh();if(san&&dang)player.playVideo();};
+  document.addEventListener('fullscreenchange',nutTo);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&batDau&&('ontouchstart' in window)){giuSang();nutTo();}});
   function xong(k){Phong.bo(k).then(function(){lay();},function(){});}
   function taoPlayer(){
     if(player||!(window.YT&&YT.Player))return;

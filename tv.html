@@ -1,11 +1,15 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Karaoke Nhà Lộc</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Karaoke Nhà Lộc</title><link rel="manifest" href="tv-manifest.json">
+<link rel="icon" href="tv-192.png">
+<meta name="theme-color" content="#ff8a1f">
+<link rel="stylesheet" href="style.css">
 <style>.man.lon{position:fixed;top:0;left:0;width:100vw;height:100vh;border-radius:0;z-index:5}
 .nhan{position:fixed;top:1vw;right:1vw;z-index:6;background:#ff8a1f;color:#fff;font-weight:700;font-size:1.6vw;padding:.4vw 1.2vw;border-radius:3em;pointer-events:none}
+.lai{position:fixed;left:50%;top:2vw;transform:translateX(-50%);z-index:9;background:#ff8a1f;color:#fff;font-size:18px;padding:12px 24px;box-shadow:0 4px 16px #0006}
 .ke{position:fixed;top:5vw;right:1vw;z-index:6;width:28vw;background:rgba(0,0,0,.45);color:#fff;font-size:1.25vw;padding:.5vw .9vw;border-radius:1vw;pointer-events:none}
 .ke div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.7}.ke b{color:#ffd23f}</style>
 <body><div class="tv"><div class="man" id="man"></div>
-<div class="nhan" id="nhan" hidden></div><div class="ke" id="ke" hidden></div><div class="canh"><div class="nen" id="nen"></div><div class="hop qr"><div id="qr"></div><div>Mã phòng<div class="ma" id="ma"></div><button class="phu2" id="moi">Phòng mới</button></div></div>
+<div class="nhan" id="nhan" hidden></div><div class="ke" id="ke" hidden></div><button class="lai" id="lai" hidden>⛶ Toàn màn hình</button><div class="canh"><div class="nen" id="nen"></div><div class="hop qr"><div id="qr"></div><div>Mã phòng<div class="ma" id="ma"></div><button class="phu2" id="moi">Phòng mới</button></div></div>
 <div class="diem" id="diem" hidden><small id="dten"></small><b id="dso"></b></div>
 <div class="hat" id="hat" hidden><small>🎤 Đang hát</small><b id="ten"></b><span id="bai"></span></div>
 <div class="hop" style="flex:1;overflow:hidden"><h1>Hàng chờ</h1><p class="nho" id="bao"></p><ul id="ds"></ul><p><button class="phu2" id="qua">⏭ Qua bài</button></p></div></div></div>
-<script src="config.js"></script><script src="qr.js"></script><script src="chung.js"></script><script src="tv.js?v=12"></script></body></html>
+<script src="config.js"></script><script src="qr.js"></script><script src="chung.js"></script><script src="tv.js?v=14"></script></body></html>

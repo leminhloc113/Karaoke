@@ -1,6 +1,6 @@
 /* Cham diem bang mic dien thoai: nghe cao do, do chac cua giong. Khong ghi am, khong gui tieng di dau. */
 var Diem=(function(){
-  var nut,o,dang=null,phien=null,TOITHIEU=20;
+  var nut,o,het,dang=null,phien=null,TOITHIEU=20;
   /* cao do (nua cung) cua mot doan tieng, null neu khong ro */
   function cao(b,sr){var lo=Math.floor(sr/800),hi=Math.floor(sr/80),n=b.length-hi,r=[],max=0;
     for(var t=lo-1;t<=hi+1;t++){var s=0,a=0,c=0;for(var i=0;i+t<b.length&&i<n;i+=2){s+=b[i]*b[i+t];a+=b[i]*b[i];c+=b[i+t]*b[i+t];}r[t]=s/Math.sqrt(a*c||1);if(t>=lo&&t<=hi&&r[t]>max)max=r[t];}
@@ -23,12 +23,13 @@ var Diem=(function(){
     var ty=p.co/p.tong;if(ty<0.05)return {loi:'Chưa nghe rõ giọng, đưa điện thoại gần miệng hơn.'};
     var m=xet(p),d=30+24*m.dung+14*m.chac+10*m.giu+16*m.giong+4*Math.min(1,ty/0.5)+2*Math.min(1,p.to/p.co/0.12);
     return {diem:Math.max(30,Math.min(100,Math.round(d)))};}
-  function dung(cham){
+  function dung(cham,tuBam){
     var p=phien;if(!p)return;phien=null;clearInterval(p.h);p.mic.getTracks().forEach(function(t){t.stop();});p.ac.close();if(p.sang)p.sang.release().catch(function(){});
     nut.textContent='🎙 Chấm điểm';if(!cham)return;
     var k=tinh(p);if(k.loi){o.textContent=k.loi;return;}
     o.textContent='🏆 '+p.bai.ai+': '+k.diem+' điểm';
-    Phong.gui(k.diem).catch(function(){o.textContent+=' (chưa gửi được lên TV)';});}
+    /* tu bam Hat xong: gui diem xong thi ngung bai, qua bai ke */
+    Phong.gui(k.diem).then(function(){if(tuBam&&het&&dang&&dang.k===p.bai.k)het(dang);},function(){o.textContent+=' (chưa gửi được lên TV)';});}
   function batDau(){
     if(!dang){o.textContent='Chưa có bài đang hát.';return;}
     var md=navigator.mediaDevices,AC=window.AudioContext||window.webkitAudioContext;
@@ -46,7 +47,7 @@ var Diem=(function(){
       if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){p.sang=w;},function(){});
       phien=p;nut.textContent='⏹ Hát xong, xem điểm';o.textContent='Đang nghe '+bai.ai+' hát… giữ trang này mở.';
     },function(){nut.disabled=false;ac.close();o.textContent='Chưa được phép dùng mic. Bấm lại và chọn Cho phép.';});}
-  return {nut:function(n,x){nut=n;o=x;n.onclick=function(){if(phien)dung(true);else batDau();};},
+  return {nut:function(n,x,h){nut=n;o=x;het=h;n.onclick=function(){if(phien)dung(true,true);else batDau();};},
     /* bai dang hat doi thi tu cham bai vua xong */
     bai:function(x){dang=x||null;if(phien&&(!x||x.k!==phien.bai.k))dung(true);},_toiThieu:function(s){TOITHIEU=s;}};
 })();

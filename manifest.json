@@ -2,7 +2,7 @@
   "name": "Karaoke Nhà Lộc",
   "short_name": "Karaoke",
   "start_url": "index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f7f9fc",
