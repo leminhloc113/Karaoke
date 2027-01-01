@@ -51,14 +51,14 @@
     }).catch(function(e){bao(String(e.message)==='403'?'Hết lượt tìm hôm nay, hoặc khóa chưa đúng. Dán link vẫn dùng được.':'Không tìm được, kiểm tra mạng.');});
   };
   /* tim bang giong noi: tu thu am vai giay roi nho Gemini chep ra chu. Khoa Gemini chi luu trong may nay, khong dua len GitHub */
-  var thu=null,MAU=['gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
+  var thu=null,MAU=['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'];
   function nhaMic(b){Diem.tam(b);try{if(window.parent!==window&&window.parent.Diem)window.parent.Diem.tam(b);}catch(e){}}
   function doNut(b){$('noi').style.background=b?'#e53935':'';$('noi').style.color=b?'#fff':'';}
   function hoiKhoa(){var k=prompt('Dán khóa Gemini (lấy ở aistudio.google.com/apikey). Chỉ lưu trong máy này.');k=(k||'').trim();if(k)nho('k_gm',k);return k;}
   function chep(data,kieu,khoa,i){
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MAU[i]+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':khoa},
-      body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:kieu,data:data}},{text:'Đoạn ghi âm là người Việt đọc tên bài hát hoặc ca sĩ cần tìm. Chỉ trả về đúng các chữ nghe được, không thêm gì. Có thể có nhạc nền, hãy bỏ qua lời hát của nhạc nền. Nếu không nghe thấy ai đọc thì trả về ---'}]}]})}).then(function(r){
-        if(r.status===404&&i+1<MAU.length)return chep(data,kieu,khoa,i+1);
+      body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:kieu,data:data}},{text:'Đoạn ghi âm là người Việt (thường giọng miền Nam) đọc tên bài hát karaoke, có thể kèm tên ca sĩ. Nhiều khả năng là nhạc trữ tình, bolero hoặc nhạc trẻ Việt Nam. Nếu âm nghe được khớp với một tên bài hát hay ca sĩ có thật thì viết đúng tên đó, không đổi sang bài khác nghe không giống. Chỉ trả về tên, không thêm gì. Bỏ qua lời hát của nhạc nền. Nếu không nghe thấy ai đọc thì trả về ---'}]}]})}).then(function(r){
+        if((r.status===404||r.status===429||r.status===503)&&i+1<MAU.length)return chep(data,kieu,khoa,i+1);
         if(!r.ok)throw new Error(r.status);
         return r.json().then(function(j){var c=j.candidates&&j.candidates[0],p=c&&c.content&&c.content.parts;return (p||[]).map(function(x){return x.text||'';}).join('').trim();});});}
   function gui(blob){
