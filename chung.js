@@ -10,7 +10,11 @@ var Phong=(function(){
   function theoDiem(co){var cu;setInterval(function(){fetch(urlD(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(v){if(cu!==undefined&&v&&v!==cu)co(v%1000);cu=v||0;},function(){});},2000);}
   /* dua bai len ngay sau bai dang hat: doi khoa de no xep giua bai 1 va bai 2 */
   function len(dau,x){var k=dau.k+'!'+(1e13-Date.now()),o={};o[k]={t:x.t,id:x.id,ai:x.ai||''};o[x.k]=null;return goi('','PATCH',o);}
-  return {gui:gui,theoDiem:theoDiem,len:len,dat:function(m){ma=m;},doc:doc,them:function(x){return goi('', 'POST', x);},bo:function(k){return goi(k,'DELETE');},
+  /* mat ma chu phong cua phong nay */
+  function urlM(){return DIA_CHI_DATABASE+'/phong/'+ma+'/mat.json';}
+  function mat(){return fetch(urlM(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
+  function datMat(v){return fetch(urlM(),{method:'PUT',body:JSON.stringify(v)}).then(function(r){if(!r.ok)throw new Error(r.status);});}
+  return {mat:mat,datMat:datMat,gui:gui,theoDiem:theoDiem,len:len,dat:function(m){ma=m;},doc:doc,them:function(x){return goi('', 'POST', x);},bo:function(k){return goi(k,'DELETE');},
     /* hoi lai moi 2 giay */
     theo:function(co,loi){var h=null;function lay(){clearTimeout(h);doc().then(function(l){co(l);},function(){if(loi)loi();}).then(function(){clearTimeout(h);h=setTimeout(lay,2000);});}lay();return lay;}};
 })();
