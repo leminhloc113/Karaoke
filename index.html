@@ -1,7 +1,16 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chọn bài</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><title>Karaoke</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#06c4dc"><link rel="stylesheet" href="style.css">
+<style>html,body{overflow-x:hidden;touch-action:pan-y}
+/* chu to ro tren dien thoai */
+.dt h1{font-size:23px}.dau{gap:8px;padding:14px 12px}.dau h1{white-space:nowrap}.dau b{font-size:15px;padding:8px 10px;white-space:nowrap}
+.dt input{font-size:19px;padding:15px 18px}.dt button{font-size:18px;padding:14px 18px}
+.dt .nen{gap:5px}.dt .nen button{font-size:16px;padding:10px 12px}
+.dt .tong button{padding:14px 4px}.dt .tron{width:50px;height:50px;padding:0;font-size:28px}
+.dt .len{font-size:16px;padding:10px 14px}.dt .xoa{font-size:26px;padding:6px 10px}
+.dt .cham,.dt .qua{font-size:20px;padding:17px}
+.dt li b{font-size:18px;line-height:1.35}.dt li small{font-size:16px}.bao{font-size:17px}</style>
 <body><div class="dt"><div class="dau"><h1>🎤 Chọn bài</h1><b id="phong"></b></div>
 <div class="nen" id="nen"></div>
-<button class="len" id="chu" style="align-self:center">👑 Chủ phòng</button>
+<button class="len" id="chu" style="align-self:center">🔒 Nhập mã chủ phòng</button>
 <button class="len" id="doi" style="align-self:center" hidden>🔑 Đổi mật mã</button>
 <div id="vao" class="dan" hidden><input id="ma" maxlength="6" placeholder="Nhập mã phòng trên TV"><button id="ok">Vào</button></div>
 <div id="trong" class="dt" style="padding:0">
@@ -12,4 +21,4 @@
 <p class="bao" id="bao"></p><ul id="kq"></ul>
 <h1>Đang hát</h1><ul id="dang"></ul><button id="cham" class="cham">🎙 Chấm điểm</button><p class="bao" id="kqd"></p><h1>Hàng chờ</h1><ul id="ds"></ul>
 <button class="qua" id="qua">⏭ Qua bài</button></div></div>
-<script src="config.js"></script><script src="chung.js?v=5"></script><script src="diem.js?v=4"></script><script src="chon.js?v=5"></script></body></html>
+<script src="config.js"></script><script src="chung.js?v=5"></script><script src="diem.js?v=4"></script><script src="chon.js?v=9"></script></body></html>

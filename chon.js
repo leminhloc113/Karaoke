@@ -6,7 +6,7 @@
   function cua(x){return cuaToi.indexOf(x.id+'|'+x.ai)>=0;}
   function bam(s){var h=7;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%1000003;return h;}
   var MACDINH='5279';
-  function veChu(){$('doi').hidden=!chinh;$('chu').textContent=chinh?'👑 Máy chính':chu?'👑 Đang là chủ phòng':'👑 Chủ phòng';$('chu').style.background=chu?'var(--vang)':'';$('chu').style.color=chu?'#123a46':'';}
+  function veChu(){$('doi').hidden=!chinh;$('chu').textContent=chinh?'👑 Máy chính':chu?'👑 Đang là chủ phòng':'🔒 Nhập mã chủ phòng';$('chu').style.background=chu?'var(--vang)':'';$('chu').style.color=chu?'#123a46':'';}
   var m=(/[?&]p=([A-Za-z0-9]{6})/.exec(location.search)||[])[1]||nho('k_phong'),hang=[],cu='',lay=null;
   function bao(t){$('bao').textContent=t||'';}
   function doiQuyen(){veChu();cu='';ve(hang);}
@@ -16,7 +16,7 @@
     if(chu&&nho('k_chumk')!==(v||MACDINH)){chu=false;nho('k_chumk','');doiQuyen();bao('Mật mã chủ phòng đã đổi.');}},function(){});}
   function vao(ma){
     ma=(ma||'').toUpperCase();if(!/^[A-Z0-9]{6}$/.test(ma)){$('vao').hidden=false;$('trong').style.display='none';$('phong').textContent='';return;}
-    nho('k_phong',ma);Phong.dat(ma);$('phong').textContent='Phòng '+ma;$('vao').hidden=true;$('trong').style.display='';
+    nho('k_phong',ma);Phong.dat(ma);$('phong').textContent='Phòng '+ma+' ✎';$('vao').hidden=true;$('trong').style.display='';
     soat();setInterval(soat,3000);
     lay=Phong.theo(ve,function(){bao('Mất kết nối, đang thử lại…');});
   }
@@ -52,6 +52,8 @@
   };
   [].forEach.call($('tong').children,function(b){b.onclick=function(){tong=tong===b.dataset.t?'':b.dataset.t;[].forEach.call($('tong').children,function(c){c.className=c.dataset.t===tong?'on':'';});if($('tim').value.trim())$('f').requestSubmit();};});
   Diem.nut($('cham'),$('kqd'));
+  /* mo nhu app thi khong co thanh dia chi: bam vao ma phong de doi */
+  $('phong').onclick=function(){var p=prompt('Nhập mã phòng đang hiện trên TV');if(p===null)return;p=p.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(p)){alert('Mã phòng gồm 6 chữ hoặc số.');return;}location.href='index.html?p='+p;};
   $('chu').onclick=function(){
     if(chu){if(!confirm('Thoát quyền chủ phòng trên máy này?'))return;chu=chinh=false;nho('k_chinh','0');nho('k_chumk','');doiQuyen();return;}
     var p=prompt('Mật mã chủ phòng');if(p===null)return;p=p.trim();
