@@ -84,13 +84,59 @@
     r.onend=function(){ghi('hết');xong();};
     hen=setTimeout(dung,8000);
     try{r.start();}catch(e){loi=e.name;ghi('lỗi-'+e.name);xong();}}
-  if(CUA[0]){$('noi').hidden=false;$('noi').onclick=function(){
+  /* Gemini nghe truc tiep: vua noi vua gui, chu hien theo loi noi. Khoa chi luu trong may nay */
+  var TUVUNG='Kẻ say tình,Duyên phận,Không môn đăng hộ đối,Sầu tím thiệp hồng,Con đường xưa em đi,Đắp mộ cuộc tình,Nỗi buồn hoa phượng,Đoạn cuối tình yêu,Vùng lá me bay,Xin gọi nhau là cố nhân,Lâu đài tình ái,Hoa nở về đêm,Nhẫn cỏ cho em,Chuyến tàu hoàng hôn,Thành phố buồn,Giọt lệ đài trang,Tình nhỏ mau quên,Mưa nửa đêm,Áo mới Cà Mau,Hồ Quang Hiếu,Hồ Việt Trung,Đan Trường,Quang Lê,Lệ Quyên,Như Quỳnh,Mạnh Quỳnh,Phi Nhung,Út Nhị,Tone nam,Tone nữ,Song ca'.split(',');
+  var TAI=['gemini-transcribe-live-1','gemini-3.5-transcribe-live'];
+  function ngheGemini(khoa){
+    var AC=window.AudioContext||window.webkitAudioContext,ac,mic,ws,thuMay=0,xongRoi=false,san=false,cho=[],chot='',tam='',hen,yen,ketThuc=false;
+    function chu3(){return (chot+' '+tam).replace(/\s+/g,' ').trim();}
+    function dong(){if(xongRoi)return false;xongRoi=true;clearTimeout(hen);clearTimeout(yen);if(mic)mic.getTracks().forEach(function(t){t.stop();});if(ac)ac.close();try{if(ws)ws.close();}catch(e){}nghe=null;doNut(false);nhaMic(false);return true;}
+    function xong(loi){var t=chu3().replace(/[.,?!…]+$/,'');if(!dong())return;
+      if(t){$('tim').value=t;bao('');$('f').requestSubmit();}else bao(loi||'Chưa nghe ra chữ nào, bấm micro đọc lại.');}
+    /* ngung noi: bao het tieng, cho ban chep cuoi cung mot chut */
+    function dung(){if(ketThuc||xongRoi)return;ketThuc=true;if(mic)mic.getTracks().forEach(function(t){t.stop();});
+      if(!san){xong('Đã dừng nghe.');return;}
+      try{ws.send('{"realtimeInput":{"audioStreamEnd":true}}');}catch(e){}clearTimeout(hen);hen=setTimeout(xong,1200);}
+    nghe={dung:dung};
+    hen=setTimeout(function(){xong('Mạng chậm, chưa nối được. Dùng micro bàn phím cho nhanh.');},6000);
+    function noi(){ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(khoa));
+    ws.binaryType='arraybuffer';
+    ws.onopen=function(){ws.send(JSON.stringify({setup:{model:'models/'+TAI[thuMay],generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:{languageCodes:['vi-VN'],customVocabulary:TUVUNG}}}));};
+    ws.onmessage=function(e){if(xongRoi)return;var j;try{j=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data));}catch(x){return;}
+      if(j.setupComplete){san=true;cho.forEach(function(x){ws.send(x);});cho=[];clearTimeout(hen);hen=setTimeout(dung,9000);return;}
+      var s=j.serverContent;if(!s)return;
+      if(s.interimInputTranscription&&s.interimInputTranscription.text)tam=s.interimInputTranscription.text;
+      if(s.inputTranscription&&s.inputTranscription.text){chot+=' '+s.inputTranscription.text;tam='';if(ketThuc){xong();return;}}
+      var t=chu3();if(t&&t!==$('tim').value){$('tim').value=t;bao('Đang nghe…');clearTimeout(yen);yen=setTimeout(dung,tam?1300:700);}};
+    ws.onclose=function(e){if(xongRoi)return;var r=e.reason||'';
+      if(/api.?key|credential|unauth/i.test(r)){nho('k_gm','');hoiRoi=false;nho('k_noihong',String(Date.now()));xong('Khóa Gemini chưa đúng. Bấm micro để dán lại.');}
+      else if(/quota|exhaust|billing|limit/i.test(r))xong('Gemini hết lượt. Dùng micro bàn phím.');
+      /* ban moi khong nhan thi thu ban cu, tieng da thu van giu trong hang cho */
+      else if(!san&&thuMay+1<TAI.length){thuMay++;noi();}
+      else xong('Gemini ngắt kết nối (Bản 23: '+e.code+' '+r.slice(0,90)+')');};}
+    noi();
+    /* dang phat nhac thi khu tieng nhac, khong thi de tieng nguyen cho ro */
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!!hang.length,noiseSuppression:true,autoGainControl:true}}).then(function(m){
+      if(xongRoi){m.getTracks().forEach(function(t){t.stop();});return;}
+      mic=m;try{ac=new AC({sampleRate:16000});}catch(e){ac=new AC();}if(ac.resume)ac.resume();
+      var src=ac.createMediaStreamSource(m),xl=ac.createScriptProcessor(2048,1,1);
+      xl.onaudioprocess=function(e){if(xongRoi||ketThuc)return;var f=e.inputBuffer.getChannelData(0),b=new Uint8Array(f.length*2),v=new DataView(b.buffer),c='';
+        for(var i=0;i<f.length;i++)v.setInt16(i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);
+        for(i=0;i<b.length;i++)c+=String.fromCharCode(b[i]);
+        var g=JSON.stringify({realtimeInput:{audio:{data:btoa(c),mimeType:'audio/pcm;rate='+ac.sampleRate}}});
+        if(san)ws.send(g);else cho.push(g);};
+      src.connect(xl);xl.connect(ac.destination);bao('Đọc tên bài hát…');
+    },function(){xong('Chưa dùng được micro. Kiểm tra quyền micro.');});}
+  var hoiRoi=false;
+  if(CUA[0]||chinh||nho('k_gm')){$('noi').hidden=false;$('noi').onclick=function(){
     if(nghe){nghe.dung();return;}
-    if(Date.now()-(+nho('k_noihong')||0)<30*864e5){$('tim').value='';$('tim').focus();bao('Bấm micro trên bàn phím, đọc tên bài rồi bấm Tìm.');return;}
+    var hong=!CUA[0]||Date.now()-(+nho('k_noihong')||0)<30*864e5,khoa=nho('k_gm');
+    if(hong&&!khoa&&chinh&&!hoiRoi){hoiRoi=true;khoa=(prompt('Dán khóa Gemini để bấm là nói (lấy ở aistudio.google.com/apikey). Chỉ lưu trong máy này. Bỏ qua thì dùng micro bàn phím.')||'').trim();if(khoa)nho('k_gm',khoa);}
+    if(hong&&!khoa){$('tim').value='';$('tim').focus();bao('Bấm micro trên bàn phím, đọc tên bài rồi bấm Tìm.');return;}
     nghe={dung:function(){nghe=null;doNut(false);nhaMic(false);bao('Đã dừng nghe.');}};
     $('tim').value='';$('tim').blur();doNut(true);nhaMic(true);bao('Đang mở micro…');
     /* cho mic cham diem nha ra */
-    setTimeout(function(){if(nghe)nghethu(0,[]);},250);};}
+    setTimeout(function(){if(!nghe)return;if(khoa)ngheGemini(khoa);else nghethu(0,[]);},khoa?120:250);};}
   [].forEach.call($('tong').children,function(b){b.onclick=function(){tong=tong===b.dataset.t?'':b.dataset.t;[].forEach.call($('tong').children,function(c){c.className=c.dataset.t===tong?'on':'';});if($('tim').value.trim())$('f').requestSubmit();};});
   Diem.nut($('cham'),$('kqd'),function(x){
     /* chi chu phong hoac nguoi chon bai moi lam ngung bai, tranh bam cham diem de cat bai nguoi khac */
