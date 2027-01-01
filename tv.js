@@ -14,7 +14,7 @@
   function hienVideo(){$('che').style.display='none';$('che').innerHTML='';$('khung').hidden=false;}
   function cho(){can=null;clearTimeout(hen);if(san)player.stopVideo();
     man('<div class="mic">🎤</div><h1>Karaoke Nhà Lộc</h1><p>Quét mã QR để chọn bài</p>'+(batDau?'':'<button class="to" id="di">▶ Bắt đầu</button>'));
-    var b=$('di');if(b){b.onclick=function(){batDau=true;toanManHinh();taoPlayer();cho();ve(hang);};b.focus();}}
+    var b=$('di');if(b){b.onclick=function(){batDau=true;$('mochon').hidden=!('ontouchstart' in window);toanManHinh();taoPlayer();cho();ve(hang);};b.focus();}}
   /* dung dien thoai lam TV: toan man hinh, xoay ngang, giu man hinh sang (TV khong co cam ung nen bo qua) */
   function giuSang(){if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});}
   function toanManHinh(){if(!('ontouchstart' in window))return;var h=document.documentElement;giuSang();
@@ -25,6 +25,12 @@
   $('lai').onclick=function(){toanManHinh();if(san&&dang)player.playVideo();};
   document.addEventListener('fullscreenchange',nutTo);
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&batDau&&('ontouchstart' in window)){giuSang();nutTo();}});
+  /* mot may vua lam man hinh vua chon bai: bang chon nam ben phai, video van hien ben trai */
+  var bang=null;
+  function moBang(mo){
+    if(mo&&!bang){bang=document.createElement('iframe');bang.className='bang';bang.allow='microphone';bang.src='index.html?p='+ma;document.body.appendChild(bang);}
+    if(bang)bang.hidden=!mo;document.body.classList.toggle('chon',mo);$('mochon').textContent=mo?'✕ Đóng':'➕ Chọn bài';}
+  $('mochon').onclick=function(){moBang(!document.body.classList.contains('chon'));};
   function xong(k){Phong.bo(k).then(function(){lay();},function(){});}
   function taoPlayer(){
     if(player||!(window.YT&&YT.Player))return;
@@ -64,9 +70,11 @@
     khungTo();
   }
   $('qua').onclick=function(){if(hang[0])xong(hang[0].k);};
-  $('moi').onclick=function(){if(confirm('Tạo phòng mới? Mọi người phải quét mã lại.')){nho('k_ma2',maMoi());location.href=location.pathname;}};
+  $('moi').onclick=function(){var v=prompt('Đặt mã phòng: đúng 6 chữ hoặc số, không dấu.\nMọi người phải quét mã lại.',ma);if(v===null)return;v=v.trim().toUpperCase();
+    if(!/^[A-Z0-9]{6}$/.test(v)){alert('Mã phải đúng 6 chữ hoặc số, không dấu, không khoảng trắng.');return;}
+    if(v===ma)return;nho('k_ma2',v);location.href=location.pathname;};
   /* diem den ngay sau khi doi bai thi la cua nguoi vua hat xong */
-  Phong.theoDiem(function(d){var n=Date.now()-doiLuc<15000&&truoc?truoc:ten||truoc;$('dten').textContent='🏆 '+(n||'Khách')+' được';$('dso').textContent=d+' điểm';$('diem').hidden=false;if(document.fullscreenElement&&document.fullscreenElement!==document.documentElement&&document.exitFullscreen)document.exitFullscreen();khungTo();clearTimeout(an);an=setTimeout(function(){$('diem').hidden=true;khungTo();},20000);});
+  Phong.theoDiem(function(d){moBang(false);var n=Date.now()-doiLuc<15000&&truoc?truoc:ten||truoc;$('dten').textContent='🏆 '+(n||'Khách')+' được';$('dso').textContent=d+' điểm';$('diem').hidden=false;if(document.fullscreenElement&&document.fullscreenElement!==document.documentElement&&document.exitFullscreen)document.exitFullscreen();khungTo();clearTimeout(an);an=setTimeout(function(){$('diem').hidden=true;khungTo();},20000);});
   cho();
   lay=Phong.theo(ve,function(){$('bao').textContent='Mất kết nối, đang thử lại…';});
 })();
