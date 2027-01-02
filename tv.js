@@ -84,9 +84,18 @@
     var kk=hang.map(function(y){return y.k;}).join();
     if(to&&kk!==khoaKe){khoaKe=kk;hienKe=true;clearTimeout(hk);hk=setTimeout(function(){hienKe=false;khungTo();},15000);}
     u.hidden=!to||!hienKe||hang.length<2;}
+  /* hat xong mot bai (tren 20 giay): moi ca nha cham sao, hien 30 giay tren man hinh. Man hinh cam ung thi bam duoc luon */
+  var vua=null,vuaLuc=0,saoK='',saoDa=0,saoHen;
+  function veHang(){veSao($('saoHang'),saoDa,function(n){saoDa=n;veHang();Phong.cham(n).then(function(){lay();},function(){});});}
+  function moiSao(x){if(!x||Date.now()-vuaLuc<20000)return;saoK=x.k;saoDa=0;
+    Phong.moSao(x).then(function(){lay();},function(){});
+    $('saoTen').textContent='🎉 Mời cả nhà chấm sao cho '+(x.ai||'Khách');$('saoKq').textContent='Chấm trên điện thoại của mình';
+    $('saoHang').hidden=!('ontouchstart' in window);veHang();$('sao').hidden=false;clearTimeout(saoHen);saoHen=setTimeout(function(){$('sao').hidden=true;},30000);}
+  function kqSao(s){if(s&&s.k===saoK&&tinhSao(s).n){$('saoTen').textContent='🎉 '+s.ai+' được';$('saoKq').textContent=chuSao(s);$('saoKq').style.cssText='font-size:1.6em;opacity:1';}else $('saoKq').style.cssText='';}
   function ve(l){
     hang=l;$('bao').textContent='';
-    var x=l[0];
+    var x=l[0];kqSao(l.sao);
+    if(batDau&&(x?x.k:'')!==(vua?vua.k:'')){moiSao(vua);vua=x||null;vuaLuc=Date.now();}
     if(batDau){if(x&&x.k!==dang){dang=x.k;phat(x);}else if(!x&&dang){dang=null;cho();}tuCham(x);}
     if(!batDau&&$('di'))$('di').textContent=x&&doanDo(x.k)?'▶ Hát tiếp':'▶ Bắt đầu';
     var k=x?x.k:'';if(k!==khoa){truoc=ten;doiLuc=Date.now();khoa=k;}ten=x?x.ai||'Khách':'';

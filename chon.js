@@ -20,8 +20,22 @@
     soat();setInterval(soat,3000);
     lay=Phong.theo(ve,function(){bao('Mất kết nối, đang thử lại…');});
   }
+  /* phieu cham sao: hien 40 giay khi co nguoi vua hat xong */
+  var saoCu,saoDa=0,saoHen,xoay=true;
+  function phieu(s){
+    var k=s?s.k:'',moi=k!==saoCu;
+    if(moi){var dau=saoCu===undefined;saoCu=k;saoDa=0;clearTimeout(saoHen);$('sao').hidden=true;
+      /* vua mo trang: chi hien neu bai moi xong */
+      if(!s||dau&&Math.abs(Date.now()-s.luc)>60000)return;
+      $('sao').hidden=false;saoHen=setTimeout(function(){$('sao').hidden=true;},40000);}
+    if(!s||$('sao').hidden)return;
+    var toi=cua(s);$('saoTen').textContent=toi?'🎤 Mọi người đang chấm cho '+s.ai:'Chấm cho '+s.ai+' mấy sao?';$('saoHang').hidden=toi;$('saoKq').textContent=chuSao(s);
+    if(!toi&&(moi||!$('saoHang').firstChild))veHang();}
+  function veHang(){veSao($('saoHang'),saoDa,function(n){saoDa=n;veHang();Phong.cham(n).then(function(){lay();clearTimeout(saoHen);saoHen=setTimeout(function(){$('sao').hidden=true;},6000);},function(){$('saoKq').textContent='Chưa gửi được, chấm lại nhé.';});});}
+  function veXoay(){$('xoay').hidden=!chu;$('xoay').textContent='🔄 Xoay vòng người hát: '+(xoay?'Bật':'Tắt');}
+  $('xoay').onclick=function(){Phong.xoay(!xoay).then(function(){lay();},function(){bao('Chưa đổi được, kiểm tra mạng.');});};
   function ve(l){
-    hang=l;var s=JSON.stringify(l);if(s===cu)return;cu=s;
+    hang=l;phieu(l.sao);xoay=l.xoay;veXoay();var s=JSON.stringify(l);if(s===cu)return;cu=s;
     Diem.bai(l[0]);
     $('qua').hidden=!(l[0]&&(chu||cua(l[0])));
     $('dang').innerHTML='';$('ds').innerHTML='';
@@ -34,7 +48,7 @@
   function them(t,id,nut){
     if(nut)nut.disabled=true;
     var ai=($('ten').value.trim()||'Khách').slice(0,40);
-    Phong.them({t:String(t).slice(0,200),id:id,ai:ai}).then(function(){cuaToi.push(id+'|'+ai);cuaToi=cuaToi.slice(-100);nho('k_cua',JSON.stringify(cuaToi));cu='';if(nut)nut.textContent='✓';bao('Đã thêm vào hàng chờ.');lay();},function(){if(nut)nut.disabled=false;bao('Chưa thêm được, kiểm tra mạng.');});
+    Phong.them({t:String(t).slice(0,200),id:id,ai:ai}).then(function(vt){cuaToi.push(id+'|'+ai);cuaToi=cuaToi.slice(-100);nho('k_cua',JSON.stringify(cuaToi));cu='';if(nut)nut.textContent='✓';bao(vt>1?'Đã thêm, còn '+vt+' bài nữa tới lượt.':vt?'Đã thêm, hát ngay sau bài này.':'Đã thêm, mời lên hát.');lay();},function(){if(nut)nut.disabled=false;bao('Chưa thêm được, kiểm tra mạng.');});
   }
   function giaiMa(h){var d=new DOMParser().parseFromString(h,'text/html');return d.body.textContent;}
   /* hien danh sach bai tim duoc */
@@ -63,7 +77,8 @@
   }
   /* may chinh: lay kho bai */
   function veKho(t){$('kho').hidden=!chinh;if(!chinh)$('khung').hidden=true;$('kho').textContent='📚 Kho bài: '+Kho.so().toLocaleString('vi-VN');var n=Kho.luc()?Math.floor((Date.now()-Kho.luc())/864e5):-1;
-    $('khoBao').textContent=t||(n<0?'Kho đang trống. Bấm Lấy bài (khoảng vài phút).':'Lấy '+(n?n+' ngày trước':'hôm nay')+(n>=30?', nên lấy lại.':'.'));$('khoFile').hidden=!Kho.so();}
+    $('khoBao').textContent=t||(n<0?'Kho đang trống. Bấm Lấy bài (khoảng vài phút).':'Lấy '+(n?n+' ngày trước':'hôm nay')+(n>=30?', nên lấy lại.':'.'));$('khoFile').hidden=!Kho.so();
+    $('khoDs').innerHTML='';Kho.bang().forEach(function(x,i){$('khoDs').appendChild(dong({t:x[0],ai:x[1]},i+1));});}
   $('kho').onclick=function(){$('khung').hidden=!$('khung').hidden;veKho();};
   $('khoLay').onclick=function(){var b=this;b.disabled=true;Kho.lay(veKho).then(function(r){b.disabled=false;veKho('Xong: '+r.so+' bài từ '+r.kenh+' kênh.'+(r.hong.length?' Không đọc được: '+r.hong.join(', ')+'.':'')+' Bấm Tải kho.json rồi up lên GitHub.');},
     function(e){b.disabled=false;veKho(e.message==='403'?'Khóa YouTube hết lượt hoặc chưa đúng.':e.message==='400'?'Chưa dán khóa YouTube vào config.js.':'Chưa lấy được, kiểm tra mạng rồi bấm lại.');});};
