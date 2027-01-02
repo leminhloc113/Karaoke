@@ -52,10 +52,13 @@
   Diem.nut(nutCham,chuCham);
   new MutationObserver(function(){chuCham.hidden=!chuCham.textContent;clearTimeout(tat);tat=setTimeout(function(){chuCham.hidden=true;},6000);}).observe(chuCham,{childList:true});
   function tuCham(x){
-    if(!batDau||!('ontouchstart' in window)||nho('k_chinh')!=='1')return;
+    if(!batDau||!('ontouchstart' in window)||nho('k_chinh')!=='1'||nho('k_tucham')!=='1')return;
     Diem.bai(x);
     if(!x){baiCham=null;return;}
     if(x.k!==baiCham){baiCham=x.k;nutCham.onclick();}}
+  /* mac dinh tat: mo micro co the lam dien thoai bo loa Bluetooth, chuyen sang kieu goi dien. Da co khach cham sao */
+  function veTc(){$('tc').hidden=!('ontouchstart' in window)||nho('k_chinh')!=='1';$('tc').textContent='🎙 Tự chấm bằng micro: '+(nho('k_tucham')==='1'?'Bật':'Tắt');}
+  $('tc').onclick=function(){var bat=nho('k_tucham')!=='1';nho('k_tucham',bat?'1':'');if(!bat&&baiCham){baiCham=null;Diem.bai(null);}veTc();if(bat)tuCham(hang[0]);};veTc();
   function xong(k){Phong.bo(k).then(function(){lay();},function(){});}
   function taoPlayer(){
     if(player||!(window.YT&&YT.Player))return;
