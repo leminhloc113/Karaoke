@@ -6,7 +6,7 @@
   function cua(x){return cuaToi.indexOf(x.id+'|'+x.ai)>=0;}
   function bam(s){var h=7;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%1000003;return h;}
   var MACDINH='5279';
-  function veChu(){$('doi').hidden=!chinh;$('chu').textContent=chinh?'👑 Máy chính':chu?'👑 Đang là chủ phòng':'👤 KHÁCH';$('chu').style.background=chu?'var(--vang)':'';$('chu').style.color=chu?'#123a46':'';}
+  function veChu(){$('doi').hidden=!chinh;veKho();$('chu').textContent=chinh?'👑 Máy chính':chu?'👑 Đang là chủ phòng':'👤 KHÁCH';$('chu').style.background=chu?'var(--vang)':'';$('chu').style.color=chu?'#123a46':'';}
   var m=(/[?&]p=([A-Za-z0-9]{6})/.exec(location.search)||[])[1]||nho('k_phong'),hang=[],cu='',lay=null;
   function bao(t){$('bao').textContent=t||'';}
   function doiQuyen(){veChu();cu='';ve(hang);}
@@ -37,19 +37,39 @@
     Phong.them({t:String(t).slice(0,200),id:id,ai:ai}).then(function(){cuaToi.push(id+'|'+ai);cuaToi=cuaToi.slice(-100);nho('k_cua',JSON.stringify(cuaToi));cu='';if(nut)nut.textContent='✓';bao('Đã thêm vào hàng chờ.');lay();},function(){if(nut)nut.disabled=false;bao('Chưa thêm được, kiểm tra mạng.');});
   }
   function giaiMa(h){var d=new DOMParser().parseFromString(h,'text/html');return d.body.textContent;}
+  /* hien danh sach bai tim duoc */
+  function veKq(l){$('kq').innerHTML='';l.forEach(function(v){
+    var b=document.createElement('button');b.textContent='+';b.className='tron';b.setAttribute('aria-label','Chọn bài');b.onclick=function(){them(v.t,v.id,b);};
+    var li=dong({t:v.t,ai:v.ai},null,b),img=document.createElement('img');img.alt='';img.loading='lazy';img.src='https://i.ytimg.com/vi/'+v.id+'/default.jpg';li.replaceChild(img,li.firstChild);$('kq').appendChild(li);});}
+  function nutThem(chu,fn){var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=chu;b.style.width='100%';b.onclick=fn;li.appendChild(b);$('kq').appendChild(li);}
+  /* het luot tim: mo YouTube tim bang tay, chep link ve dan */
+  function moYT(q){nutThem('▶ Mở YouTube tìm bài này',function(){window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank');bao('Chọn bài trên YouTube, bấm Chia sẻ, Sao chép đường liên kết, rồi quay lại dán vào ô bên dưới.');});}
   $('f').onsubmit=function(e){
-    e.preventDefault();var q=$('tim').value.trim();if(!q)return;
-    if(!/^AIza/.test(KHOA_YOUTUBE)){bao('Chưa dán khóa YouTube vào config.js. Tạm thời dán link bài hát.');return;}
-    bao('Đang tìm…');$('kq').innerHTML='';$('tim').blur();
-    var u='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&q='+encodeURIComponent((/karaoke/i.test(q)?q:q+' karaoke')+(tong?' '+tong:''))+'&key='+encodeURIComponent(KHOA_YOUTUBE);
-    fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){
-      bao(j.items.length?'':'Không thấy bài nào.');
-      j.items.forEach(function(v){
-        var t=giaiMa(v.snippet.title),b=document.createElement('button');b.textContent='+';b.className='tron';b.setAttribute('aria-label','Chọn bài');b.onclick=function(){them(t,v.id.videoId,b);};
-        var li=dong({t:t,ai:giaiMa(v.snippet.channelTitle)},null,b),img=document.createElement('img');img.alt='';img.src=v.snippet.thumbnails.default.url;li.replaceChild(img,li.firstChild);$('kq').appendChild(li);
-      });
-    }).catch(function(e){bao(String(e.message)==='403'?'Hết lượt tìm hôm nay, hoặc khóa chưa đúng. Dán link vẫn dùng được.':'Không tìm được, kiểm tra mạng.');});
+    e.preventDefault();var q=$('tim').value.trim();if(!q)return;$('tim').blur();
+    bao('Đang tìm…');$('kq').innerHTML='';
+    /* kho co san truoc, khong ton luot; khong co moi hoi YouTube */
+    Kho.goi().then(function(){if($('tim').value.trim()!==q)return;var l=Kho.tim(q,tong);if(!l.length){online(q);return;}bao('');veKq(l);nutThem('🔍 Tìm thêm trên YouTube',function(){online(q);});});
   };
+  function online(q){
+    var cau=(/karaoke/i.test(q)?q:q+' karaoke')+(tong?' '+tong:''),khoaCu=cau.toLowerCase(),c=Kho.cu(khoaCu);
+    if(c){bao(c.length?'':'Không thấy bài nào.');veKq(c);return;}
+    if(!/^AIza/.test(KHOA_YOUTUBE)){bao('Chưa dán khóa YouTube vào config.js. Tạm thời dán link bài hát.');return;}
+    bao('Đang tìm trên YouTube…');
+    fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=20&q='+encodeURIComponent(cau)+'&key='+encodeURIComponent(KHOA_YOUTUBE)).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){
+      var l=j.items.map(function(v){return {t:giaiMa(v.snippet.title),id:v.id.videoId,ai:giaiMa(v.snippet.channelTitle)};});
+      if(l.length)Kho.cu(khoaCu,l);bao(l.length?'':'Không thấy bài nào.');veKq(l);
+    }).catch(function(e){var het=/403|429/.test(e.message),l=Kho.tim(q,tong,true);if(!l.length&&tong)l=Kho.tim(q,'',true);
+      veKq(l);bao(het?(l.length?'YouTube hết lượt tìm hôm nay. Đây là bài gần giống trong kho:':'YouTube hết lượt tìm hôm nay, kho cũng chưa có bài này.'):'Không tìm được, kiểm tra mạng.');if(het)moYT(cau);});
+  }
+  /* may chinh: lay kho bai */
+  function veKho(t){$('kho').hidden=!chinh;if(!chinh)$('khung').hidden=true;$('kho').textContent='📚 Kho bài: '+Kho.so().toLocaleString('vi-VN');var n=Kho.luc()?Math.floor((Date.now()-Kho.luc())/864e5):-1;
+    $('khoBao').textContent=t||(n<0?'Kho đang trống. Bấm Lấy bài (khoảng vài phút).':'Lấy '+(n?n+' ngày trước':'hôm nay')+(n>=30?', nên lấy lại.':'.'));$('khoFile').hidden=!Kho.so();}
+  $('kho').onclick=function(){$('khung').hidden=!$('khung').hidden;veKho();};
+  $('khoLay').onclick=function(){var b=this;b.disabled=true;Kho.lay(veKho).then(function(r){b.disabled=false;veKho('Xong: '+r.so+' bài từ '+r.kenh+' kênh.'+(r.hong.length?' Không đọc được: '+r.hong.join(', ')+'.':'')+' Bấm Tải kho.json rồi up lên GitHub.');},
+    function(e){b.disabled=false;veKho(e.message==='403'?'Khóa YouTube hết lượt hoặc chưa đúng.':e.message==='400'?'Chưa dán khóa YouTube vào config.js.':'Chưa lấy được, kiểm tra mạng rồi bấm lại.');});};
+  $('khoFile').onclick=Kho.file;
+  $('khoThem').onclick=function(){var u=$('khoLink').value.trim();if(!u)return;Kho.themKenh(u).then(function(t){$('khoLink').value='';veKho('Đã thêm kênh '+t+'. Bấm Lấy bài để lấy thêm.');},function(e){veKho(e.message==='co'?'Kênh này có rồi.':'Link chưa đúng hoặc không đọc được kênh.');});};
+  Kho.goi().then(function(){veKho();});
   /* tim bang giong noi: noi toi dau chu hien toi do. Lan dau khong ra chu thi tu thu lai mot lan qua cua so kia */
   var nghe=null;
   function nhaMic(b){Diem.tam(b);try{if(window.parent!==window&&window.parent.Diem)window.parent.Diem.tam(b);}catch(e){}}
@@ -88,22 +108,24 @@
   var TUVUNG='Kẻ say tình,Duyên phận,Không môn đăng hộ đối,Sầu tím thiệp hồng,Con đường xưa em đi,Đắp mộ cuộc tình,Nỗi buồn hoa phượng,Đoạn cuối tình yêu,Vùng lá me bay,Xin gọi nhau là cố nhân,Lâu đài tình ái,Hoa nở về đêm,Nhẫn cỏ cho em,Chuyến tàu hoàng hôn,Thành phố buồn,Giọt lệ đài trang,Tình nhỏ mau quên,Mưa nửa đêm,Áo mới Cà Mau,Hồ Quang Hiếu,Hồ Việt Trung,Đan Trường,Quang Lê,Lệ Quyên,Như Quỳnh,Mạnh Quỳnh,Phi Nhung,Út Nhị,Tone nam,Tone nữ,Song ca'.split(',');
   var TAI=['gemini-transcribe-live-1','gemini-3.5-transcribe-live'];
   function ngheGemini(khoa){
-    var AC=window.AudioContext||window.webkitAudioContext,ac,mic,ws,thuMay=0,xongRoi=false,san=false,cho=[],chot='',tam='',hen,yen,ketThuc=false;
+    var AC=window.AudioContext||window.webkitAudioContext,ac,mic,ws,thuMay=0,xongRoi=false,san=false,cho=[],chot='',tam='',hen,yen,ketThuc=false,im=0;
     function chu3(){return (chot+' '+tam).replace(/\s+/g,' ').trim();}
     function dong(){if(xongRoi)return false;xongRoi=true;clearTimeout(hen);clearTimeout(yen);if(mic)mic.getTracks().forEach(function(t){t.stop();});if(ac)ac.close();try{if(ws)ws.close();}catch(e){}nghe=null;doNut(false);nhaMic(false);return true;}
     function xong(loi){var t=chu3().replace(/[.,?!…]+$/,'');if(!dong())return;
       if(t){$('tim').value=t;bao('');$('f').requestSubmit();}else bao(loi||'Chưa nghe ra chữ nào, bấm micro đọc lại.');}
+    function thoi(x){xong(x+' Bấm micro trên bàn phím, đọc tên bài rồi bấm Tìm.');$('tim').focus();}
     /* ngung noi: bao het tieng, cho ban chep cuoi cung mot chut */
     function dung(){if(ketThuc||xongRoi)return;ketThuc=true;if(mic)mic.getTracks().forEach(function(t){t.stop();});
       if(!san){xong('Đã dừng nghe.');return;}
       try{ws.send('{"realtimeInput":{"audioStreamEnd":true}}');}catch(e){}clearTimeout(hen);hen=setTimeout(xong,1200);}
     nghe={dung:dung};
-    hen=setTimeout(function(){xong('Mạng chậm, chưa nối được. Dùng micro bàn phím cho nhanh.');},6000);
+    /* qua 2 giay chua noi duoc thi thoi, mo ban phim */
+    hen=setTimeout(function(){thoi('Mạng chậm.');},2000);
     function noi(){ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(khoa));
     ws.binaryType='arraybuffer';
     ws.onopen=function(){ws.send(JSON.stringify({setup:{model:'models/'+TAI[thuMay],generationConfig:{responseModalities:['TEXT']},inputAudioTranscription:{languageCodes:['vi-VN'],customVocabulary:TUVUNG}}}));};
     ws.onmessage=function(e){if(xongRoi)return;var j;try{j=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data));}catch(x){return;}
-      if(j.setupComplete){san=true;cho.forEach(function(x){ws.send(x);});cho=[];clearTimeout(hen);hen=setTimeout(dung,9000);return;}
+      if(j.setupComplete){san=true;cho.forEach(function(x){ws.send(x);});cho=[];clearTimeout(hen);hen=setTimeout(dung,7000);return;}
       var s=j.serverContent;if(!s)return;
       if(s.interimInputTranscription&&s.interimInputTranscription.text)tam=s.interimInputTranscription.text;
       if(s.inputTranscription&&s.inputTranscription.text){chot+=' '+s.inputTranscription.text;tam='';if(ketThuc){xong();return;}}
@@ -120,8 +142,11 @@
       if(xongRoi){m.getTracks().forEach(function(t){t.stop();});return;}
       mic=m;try{ac=new AC({sampleRate:16000});}catch(e){ac=new AC();}if(ac.resume)ac.resume();
       var src=ac.createMediaStreamSource(m),xl=ac.createScriptProcessor(2048,1,1);
-      xl.onaudioprocess=function(e){if(xongRoi||ketThuc)return;var f=e.inputBuffer.getChannelData(0),b=new Uint8Array(f.length*2),v=new DataView(b.buffer),c='';
-        for(var i=0;i<f.length;i++)v.setInt16(i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);
+      xl.onaudioprocess=function(e){if(xongRoi||ketThuc)return;var f=e.inputBuffer.getChannelData(0),b=new Uint8Array(f.length*2),v=new DataView(b.buffer),c='',to=0;
+        for(var i=0;i<f.length;i++)to+=f[i]*f[i];
+        /* doc xong roi ma 2 giay khong ra chu thi thoi */
+        if(Math.sqrt(to/f.length)>0.02)im=Date.now();else if(san&&im&&!chu3()&&Date.now()-im>2000){thoi('Chưa nghe ra chữ.');return;}
+        for(i=0;i<f.length;i++)v.setInt16(i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);
         for(i=0;i<b.length;i++)c+=String.fromCharCode(b[i]);
         var g=JSON.stringify({realtimeInput:{audio:{data:btoa(c),mimeType:'audio/pcm;rate='+ac.sampleRate}}});
         if(san)ws.send(g);else cho.push(g);};
